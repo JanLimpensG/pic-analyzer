@@ -1,17 +1,16 @@
 # Quickstart: Analyze Photo Statistics
 
-This guide applies after implementation; the application and its dependencies are not yet
-present in the repository. See the [interface contract](./contracts/desktop-interface.md)
-and [data model](./data-model.md) for expected behavior.
+See the [interface contract](./contracts/desktop-interface.md) and
+[data model](./data-model.md) for expected behavior.
 
 ## Prerequisites
 
-- Windows desktop with Go, Node.js/npm, Wails v2 CLI, and Wails' Windows runtime/build
+- Windows desktop with Go 1.25 or newer, Node.js/npm, Wails v2 CLI, and Wails' Windows runtime/build
   prerequisites installed.
 - ExifTool 13.70 on PATH for development, or the packaged executable and its
-  `exiftool_files` companion directory alongside the application. The tool is not currently
-  installed on PATH in this workspace; install it from its official distribution before
-  implementation validation. The app must report a missing tool rather than download it.
+  `exiftool_files` companion directory alongside the application. Install or package it from
+  its official distribution before validation. The app reports a missing tool rather than
+  downloading it.
 - A disposable local fixture folder with at least two Fujifilm RAF files and two
   Fujifilm-camera JPEG files with known metadata. Include repeated and differing chart values.
 - A few separate examples: a JPEG with missing manufacturer, a non-Fujifilm JPEG, an
@@ -31,6 +30,17 @@ npm --prefix frontend run build
 Both commands must complete successfully. The Go tests use the standard `testing` package
 and focus on metadata normalization, aggregation, read-only behavior, and error reporting.
 
+For an optional read-only check of real local images, set the following for the current
+PowerShell session and run the test. The full scan is optional; omit
+`PIC_ANALYZER_FULL_SCAN` to check only four samples.
+
+```powershell
+$env:PATH = "$PWD\build\bin;$env:PATH"
+$env:PIC_ANALYZER_TEST_FOLDER = 'C:\path\to\photos'
+$env:PIC_ANALYZER_FULL_SCAN = '1'
+go test ./internal/analysis -run '^TestRealFujifilmSamples$' -v -count=1
+```
+
 ## Desktop Walkthrough
 
 1. Before analysis, record file hashes and modification times for the test images, for example
@@ -49,3 +59,10 @@ and focus on metadata normalization, aggregation, read-only behavior, and error 
 
 No large fixtures or multi-participant usability study are required for this personal-use
 release.
+
+## Validation status
+
+The Go checks, Windows build, browser-based dashboard check, and read-only checks against
+local Fujifilm samples and a full collection passed. A native desktop interaction walkthrough
+remains unverified because desktop interaction permission was not enabled. The packaged
+application can be opened manually to complete that walkthrough.

@@ -14,7 +14,8 @@ library has no EXIF/RAF metadata reader; use Recharts for charts.
 
 ## Technical Context
 
-**Language/Version**: Go 1.24.2; JavaScript/JSX with React; Node.js 22.14.0.
+**Language/Version**: Go 1.25 or newer (required by Wails v2.15.0); JavaScript/JSX with React;
+Node.js 22.14.0.
 
 **Primary Dependencies**: Wails v2.15.0 (installed CLI and matching Go module), React,
 Recharts 3.11.3, and ExifTool 13.70 (local executable and its distribution files).
@@ -104,10 +105,11 @@ PATH. Do not fetch it at runtime. Handle its license and distribution requiremen
 3. Walk accessible directories without following folder links. Classify RAF, JPEG, recognized
    unsupported image types, and other files. Reject inaccessible selected roots explicitly;
    preserve per-file and descendant-folder issues.
-4. Invoke the local ExifTool through Go `os/exec` without a shell, using only documented
-   metadata-reading arguments and structured output. Pass `-config` followed by an empty
-   argument first to disable automatic user configuration. Never pass write, rename, copy,
-   or output-file options. Decode the fields required by the spec and surface process,
+4. Invoke the local ExifTool through Go `os/exec` without a shell, using bounded batches,
+   documented metadata-reading arguments, and structured output. Pass `-config` followed by
+   an empty    argument first to disable automatic user configuration. Send absolute filenames over a
+   UTF-8 argument stream so Windows Unicode paths work. Never pass write, rename, copy, or
+   output-file options. Decode the fields required by the spec and surface process,
    malformed-output, and per-file errors. Check Windows Unicode paths with local fixtures.
 5. Normalize recorded values and aggregate each eligible image once per chart; compute
    counts, unknowns, and percentages against the inspected total. Keep issue reasons separate.

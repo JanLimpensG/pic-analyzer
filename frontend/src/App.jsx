@@ -1,0 +1,80 @@
+import { useRef, useState } from 'react';
+import { AnalyzeFolder, SelectFolder } from '../wailsjs/go/main/App';
+import AnalysisIssues from './components/AnalysisIssues';
+import DistributionChart from './components/DistributionChart';
+import ShootingCharts from './components/ShootingCharts';
+import './App.css';
+
+const equipmentTitles = {
+  aperture: 'Aperture',
+  focalLength: 'Focal length',
+  lens: 'Lens',
+  camera: 'Camera',
+};
+
+/** Provides the local folder-selection and photo-statistics dashboard. */
+export default function App() {
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [activeFolder, setActiveFolder] = useState('');
+  const [error, setError] = useState('');
+  const inFlight = useRef(false);
+
+  /** Selects one folder and replaces the previous results only after success. */
+  async function chooseFolder() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const folder = await SelectFolder();
+      if (!folder) return;
+      setActiveFolder(folder);
+      const next = await AnalyzeFolder(folder);
+      setResult(next);
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setActiveFolder('');
+      setBusy(false);
+      inFlight.current = false;
+    }
+  }
+
+  return (
+    <main className="app-shell">
+      <header className="header">
+        <div>
+          <p className="eyebrow">YOUR PHOTOGRAPHY, IN PERSPECTIVE</p>
+          <h1>Pic Analyzer</h1>
+          <p className="muted">Discover the patterns behind your Fujifilm photos.</p>
+        </div>
+        <button type="button" onClick={chooseFolder} disabled={busy}>
+          {busy ? 'Working…' : 'Choose folder'}
+        </button>
+      </header>
+
+      <section className="collection-bar" aria-label="Collection details">
+        <div>
+          <strong>{result ? result.selectedFolder : 'No folder selected'}</strong>
+          <p>{result ? `${result.inspectedCount} images inspected` : 'Choose a folder to start.'}</p>
+        </div>
+        <span>Fujifilm RAF + JPEG · Folder links are not followed</span>
+      </section>
+
+      {busy && <p className="notice" role="status">{activeFolder ? `Analyzing ${activeFolder}…` : 'Opening folder picker…'}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {!result && !busy && <section className="empty"><h2>See how you shoot</h2><p>Select a folder to explore your camera, lens, aperture, and focal length.</p></section>}
+      {result && result.inspectedCount === 0 && <section className="empty"><h2>No inspectable images</h2><p>No supported Fujifilm photos were found in this folder.</p></section>}
+      {result && <AnalysisIssues issues={result.issues} />}
+      {result && result.inspectedCount > 0 && (
+        <div className="chart-grid">
+          {result.distributions.filter((item) => equipmentTitles[item.kind]).map((item) => (
+            <DistributionChart key={item.kind} title={equipmentTitles[item.kind]} distribution={item} />
+          ))}
+          <ShootingCharts distributions={result.distributions} />
+        </div>
+      )}
+    </main>
+  );
+}

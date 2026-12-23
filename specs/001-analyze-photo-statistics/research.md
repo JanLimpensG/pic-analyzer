@@ -2,8 +2,9 @@
 
 ## Desktop framework
 
-**Decision**: Use Wails v2.15.0 and its React starter on Windows, with the installed Go
-1.24.2 and Node 22.14.0 toolchain.
+**Decision**: Use Wails v2.15.0 and its React starter on Windows, with Go 1.25 or newer and
+Node 22.14.0. Dependency resolution established that Wails v2.15.0 requires Go 1.25; the
+originally installed Go 1.24.2 uses Go's automatic toolchain selection.
 
 **Rationale**: The requested framework is already installed locally, as is its React starter.
 The [Wails v2 installation guide](https://v2.wails.io/docs/gettingstarted/installation/)

@@ -1,0 +1,38 @@
+.app-shell { max-width: 1440px; margin: 0 auto; padding: 38px 44px 60px; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+h1 { margin: 4px 0 6px; font-size: 2.4rem; letter-spacing: -0.04em; }
+h2 { font-size: 1.05rem; margin: 0 0 16px; }
+p { margin: 0; }
+.eyebrow { color: #397f78; font-size: .72rem; font-weight: 700; letter-spacing: .12em; }
+.muted { color: #6d7f79; }
+button { border: 0; border-radius: 9px; background: #245f59; color: white; font-weight: 600; padding: 13px 20px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #194d48; }
+button:disabled { opacity: .6; cursor: wait; }
+button:focus-visible { outline: 3px solid #82c8bc; outline-offset: 3px; }
+.collection-bar { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin: 28px 0; padding: 18px 22px; background: #e4ede8; border-radius: 12px; }
+.collection-bar strong { overflow-wrap: anywhere; }
+.collection-bar p, .collection-bar span { color: #587069; font-size: .87rem; margin-top: 5px; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; margin-top: 20px; }
+.chart-card, .empty { background: white; border: 1px solid #e1e9e3; border-radius: 12px; padding: 22px; min-width: 0; }
+.chart-scroll { max-height: 360px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 15px; font-size: .85rem; text-align: left; }
+th, td { padding: 8px 4px; border-bottom: 1px solid #edf1ed; overflow-wrap: anywhere; }
+th:not(:first-child), td:not(:first-child) { text-align: right; white-space: nowrap; }
+th { color: #73847e; font-weight: 600; }
+.empty { padding: 48px; text-align: center; color: #6d7f79; }
+.empty h2 { color: #23332f; }
+.notice, .error { padding: 12px 16px; border-radius: 8px; margin: 12px 0; overflow-wrap: anywhere; }
+.notice { background: #e5f1ee; }
+.error { background: #fce8e5; color: #8c2c22; }
+.issues { background: #fff8e7; border: 1px solid #f0dfb6; border-radius: 12px; margin: 18px 0; padding: 20px 22px; }
+.issues h2 { margin-bottom: 8px; }
+.issues p, .issue-list span { color: #6f6045; }
+.issue-counts { display: flex; flex-wrap: wrap; gap: 8px 22px; padding-left: 18px; font-size: .88rem; }
+.issue-list { padding-left: 20px; overflow-wrap: anywhere; }
+.issue-list li { margin: 10px 0; }
+.issues summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 700px) {
+  .app-shell { padding: 24px 18px; }
+  .header, .collection-bar { align-items: flex-start; flex-direction: column; }
+  .chart-grid { grid-template-columns: 1fr; }
+}
