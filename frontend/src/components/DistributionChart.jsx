@@ -1,28 +1,86 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useState } from 'react';
+import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 
-/** Displays a distribution with an accessible count and percentage table. */
+const colors = ['#397f78', '#cf8c53', '#617fa5', '#b95e6a', '#8a79a8', '#9d9c4a', '#4d9dab', '#b17f93'];
+
+/** Displays an interactive distribution and an accessible count and percentage table. */
 export default function DistributionChart({ title, distribution, metadata = true }) {
   const { categories, denominator, unknownCount } = distribution;
-  const unknownPercentage = denominator ? (unknownCount * 100 / denominator).toFixed(1) : '0.0';
+  const [pinned, setPinned] = useState(null);
+  const [hovered, setHovered] = useState(null);
+  const unknownPercentage = denominator ? unknownCount * 100 / denominator : 0;
+  const slices = categories.filter((category) => category.count > 0).map((category) => ({
+    ...category,
+    id: `known:${category.label}`,
+  }));
+  if (unknownCount > 0) {
+    slices.push({ id: 'unknown', label: 'Unknown', count: unknownCount, percentage: unknownPercentage });
+  }
+  const active = pinned ?? hovered;
+  const activeSlice = slices.find((slice) => slice.id === active);
+
+  /** Toggles a persistent selection without changing the underlying distribution. */
+  function toggle(id) {
+    setPinned((current) => current === id ? null : id);
+  }
 
   return (
     <section className="chart-card" aria-label={`${title} statistics`}>
       <h2>{title}</h2>
-      {categories.length ? (
-        <div className="chart-scroll" aria-hidden="true">
-          <div style={{ height: Math.max(180, categories.length * 38 + 40) }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categories} layout="vertical" margin={{ left: 10, right: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} />
-                <YAxis type="category" dataKey="label" width={130} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#397f78" radius={[0, 4, 4, 0]} />
-              </BarChart>
+      {slices.length > 0 && (
+        <div className="pie-layout">
+          <div className="pie-visual" aria-hidden="true">
+            <ResponsiveContainer width="100%" height={240}>
+              <PieChart>
+                <Pie
+                  data={slices}
+                  dataKey="count"
+                  nameKey="label"
+                  outerRadius="90%"
+                  isAnimationActive={false}
+                  onMouseEnter={(_, index) => setHovered(slices[index].id)}
+                  onMouseLeave={() => setHovered(null)}
+                  onClick={(_, index) => toggle(slices[index].id)}
+                >
+                  {slices.map((slice, index) => (
+                    <Cell
+                      key={slice.id}
+                      fill={colors[index % colors.length]}
+                      opacity={active && active !== slice.id ? 0.4 : 1}
+                      stroke={active === slice.id ? '#1b3430' : '#fff'}
+                      strokeWidth={active === slice.id ? 3 : 1}
+                    />
+                  ))}
+                </Pie>
+              </PieChart>
             </ResponsiveContainer>
           </div>
+          <ul className="pie-legend" aria-label={`${title} categories`}>
+            {slices.map((slice, index) => (
+              <li key={slice.id}>
+                <button
+                  type="button"
+                  className="legend-button"
+                  aria-pressed={pinned === slice.id}
+                  onFocus={() => setHovered(slice.id)}
+                  onBlur={() => setHovered(null)}
+                  onClick={() => toggle(slice.id)}
+                >
+                  <span className="legend-swatch" style={{ backgroundColor: colors[index % colors.length] }} aria-hidden="true" />
+                  <span className="legend-label">{slice.label}</span>
+                  <span className="legend-count">{slice.count} ({slice.percentage.toFixed(1)}%)</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
-      ) : <p className="muted">No known values for this statistic.</p>}
+      )}
+      {activeSlice && (
+        <p className="chart-detail" role="status">
+          {activeSlice.label}: {activeSlice.count} images ({activeSlice.percentage.toFixed(1)}%)
+        </p>
+      )}
+      {categories.length === 0 && <p className="muted">No known values for this statistic.</p>}
       <table>
         <thead><tr><th>Value</th><th>Images</th><th>Share</th></tr></thead>
         <tbody>
@@ -31,7 +89,9 @@ export default function DistributionChart({ title, distribution, metadata = true
               <td>{category.label}</td><td>{category.count}</td><td>{category.percentage.toFixed(1)}%</td>
             </tr>
           ))}
-          {metadata && <tr><td>Unknown</td><td>{unknownCount}</td><td>{unknownPercentage}%</td></tr>}
+          {(metadata || unknownCount > 0) && (
+            <tr><td>Unknown</td><td>{unknownCount}</td><td>{unknownPercentage.toFixed(1)}%</td></tr>
+          )}
         </tbody>
       </table>
     </section>

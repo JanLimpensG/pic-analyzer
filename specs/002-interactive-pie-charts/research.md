@@ -65,6 +65,28 @@ blocked requests are still attempts and fail SC-006. Monitoring must include fai
 [Web-resource request handling](https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/webresourcerequested);
 locally installed Wails v2.15.0 `internal/frontend/desktop/windows/frontend.go`.
 
+### Implementation investigation: blocked
+
+- The current packaging script invokes `wails build` without specifying a WebView2
+  installation strategy. In Wails v2.15.0, the default is `download`: when the runtime is
+  missing or outdated, the application may offer to download an installer. Wails also
+  supports an `error` build strategy that reports a missing runtime instead. This addresses
+  that installer path only; it does not establish zero runtime network attempts.
+- The local Wails Windows implementation disables its SmartScreen feature by default using
+  a WebView2 browser flag. Microsoft cautions against relying on browser flags in production.
+  The installed Wails Windows options do not expose WebView2's custom crash-reporting
+  setting, and the installed Go loader's environment options do not implement that setting.
+- Microsoft documents required diagnostic collection and default crash-report transmission.
+  No supported configuration has been established that prevents every external attempt.
+  No desktop runtime was launched during this investigation, and no monitored isolated
+  environment has been established. T002 remains incomplete; the offline gate is blocked.
+
+**Additional sources**: [Microsoft WebView2 browser flags](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/webview-features-flags);
+`scripts/package-windows.ps1` and locally installed Wails v2.15.0
+`cmd/wails/flags/build.go`, `internal/wv2installer/download.go`,
+`internal/wv2installer/error.go`, and `pkg/options/windows/windows.go`; locally installed
+go-webview2 v1.0.22 `webviewloader/env_create_options.go`.
+
 ## Charts and aggregation
 
 **Decision**: Keep Recharts and the existing Go distribution contract. Group numeric

@@ -23,6 +23,29 @@ func TestDecodeMetadata(t *testing.T) {
 	}
 }
 
+func TestDecodeStructuredRationalExposure(t *testing.T) {
+	raw := []byte(`[{"SourceFile":"C:/photos/one.jpg","FileType":{"val":"JPEG"},"Make":{"val":"FUJIFILM"},"ExposureTime":{"val":0.01666666667,"rat":"1/60"}}]`)
+	results, err := decodeBatch([]Request{{Path: `C:\photos\one.jpg`, Format: "JPEG"}}, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := results[0].Observation
+	if got.Manufacturer != "FUJIFILM" || got.ShutterSpeed == nil || *got.ShutterSpeed != 1.0/60 {
+		t.Fatalf("structured rational metadata was not preserved: %+v", got)
+	}
+}
+
+func TestDecodeInvalidRationalExposureIsUnknown(t *testing.T) {
+	raw := []byte(`[{"FileType":{"val":"JPEG"},"ExposureTime":{"val":0.016,"rat":"1/0"}}]`)
+	got, err := decode("photo.jpg", "JPEG", raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ShutterSpeed != nil {
+		t.Fatalf("invalid rational exposure should be unknown: %+v", got)
+	}
+}
+
 func TestDecodeMissingAndInvalidValues(t *testing.T) {
 	raw := []byte(`[{"FileType":"RAF","FNumber":0,"ISO":-1,"DateTimeOriginal":"2024:15:50 00:00:00"}]`)
 	got, err := decode("photo.raf", "RAF", raw)
@@ -35,8 +58,8 @@ func TestDecodeMissingAndInvalidValues(t *testing.T) {
 }
 
 func TestDecodeBatchMatchesFilesAndReportsUnreadableImages(t *testing.T) {
-	requests := []Request{{Path: `C:\photos\one.raf`, Format: "RAF"}, {Path: `C:\photos\two.jpg`, Format: "JPEG"}}
-	raw := []byte(`[{"SourceFile":"C:/photos/two.jpg","Error":"Invalid JPEG"},{"SourceFile":"C:/photos/one.raf","FileType":"RAF","FNumber":4}]`)
+	requests := []Request{{Path: `C:\photos\one.raf`, Format: "RAF"}, {Path: `C:\photos\two.jpg`, Format: "JPEG"}, {Path: `C:\photos\bad.jpg`, Format: "JPEG"}}
+	raw := []byte(`[{"SourceFile":"C:/photos/bad.jpg","Error":{"val":"Invalid JPEG"}},{"SourceFile":"C:/photos/two.jpg","FileType":{"val":"JPEG"},"ExposureTime":{"val":0.01666666667,"rat":"1/60"}},{"SourceFile":"C:/photos/one.raf","FileType":{"val":"RAF"},"FNumber":{"val":4}}]`)
 	results, err := decodeBatch(requests, raw)
 	if err != nil {
 		t.Fatal(err)
@@ -44,9 +67,12 @@ func TestDecodeBatchMatchesFilesAndReportsUnreadableImages(t *testing.T) {
 	if results[0].Observation.Aperture == nil || *results[0].Observation.Aperture != 4 {
 		t.Fatalf("RAF result was not matched: %+v", results[0])
 	}
+	if results[1].Observation.ShutterSpeed == nil || *results[1].Observation.ShutterSpeed != 1.0/60 {
+		t.Fatalf("JPEG result was not matched: %+v", results[1])
+	}
 	var fileErr *FileError
-	if !errors.As(results[1].Err, &fileErr) {
-		t.Fatalf("expected an image-specific error: %v", results[1].Err)
+	if !errors.As(results[2].Err, &fileErr) {
+		t.Fatalf("expected an image-specific error: %v", results[2].Err)
 	}
 }
 
@@ -56,7 +82,7 @@ func TestReadArgumentsAreReadOnly(t *testing.T) {
 		t.Fatalf("unexpected arguments: %q", args)
 	}
 	for _, arg := range args {
-		if strings.Contains(arg, "=") && arg != "filename=UTF8" {
+		if strings.Contains(arg, "=") && arg != "filename=UTF8" && arg != "SaveBin=1" {
 			t.Fatalf("unexpected assignment in read-only arguments: %q", arg)
 		}
 	}

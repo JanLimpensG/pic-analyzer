@@ -15,6 +15,7 @@ const equipmentTitles = {
 /** Provides the local folder-selection and photo-statistics dashboard. */
 export default function App() {
   const [result, setResult] = useState(null);
+  const [collectionVersion, setCollectionVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [activeFolder, setActiveFolder] = useState('');
   const [error, setError] = useState('');
@@ -32,6 +33,7 @@ export default function App() {
       setActiveFolder(folder);
       const next = await AnalyzeFolder(folder);
       setResult(next);
+      setCollectionVersion((version) => version + 1);
     } catch (failure) {
       setError(String(failure));
     } finally {
@@ -68,7 +70,7 @@ export default function App() {
       {result && result.inspectedCount === 0 && <section className="empty"><h2>No inspectable images</h2><p>No supported Fujifilm photos were found in this folder.</p></section>}
       {result && <AnalysisIssues issues={result.issues} />}
       {result && result.inspectedCount > 0 && (
-        <div className="chart-grid">
+        <div className="chart-grid" key={collectionVersion}>
           {result.distributions.filter((item) => equipmentTitles[item.kind]).map((item) => (
             <DistributionChart key={item.kind} title={equipmentTitles[item.kind]} distribution={item} />
           ))}

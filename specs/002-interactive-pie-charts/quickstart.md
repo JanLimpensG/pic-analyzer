@@ -25,14 +25,48 @@ From the project directory, with all dependencies already cached:
 ```powershell
 $env:GOPROXY = 'off'
 $env:GOSUMDB = 'off'
+$env:GOTOOLCHAIN = 'local'
 $env:npm_config_offline = 'true'
-go test ./...
+$go = (Get-Command go).Source
+& $go version
+# If needed, set $go to an existing Go 1.25 or newer executable before continuing.
+& $go test ./...
 npm --prefix frontend run build
 ```
 
 These settings affect only the current shell. Disabling the Go checksum service here avoids
 network requests; use only previously verified local dependencies. If dependencies are
-missing, stop and report the failure rather than downloading them.
+missing, stop and report the failure rather than downloading them. The Go launcher cannot
+verify an automatically selected toolchain with `GOSUMDB=off`; select an already installed
+or cached Go 1.25-or-newer binary directly instead.
+
+On the current machine, the default Go executable is 1.24.2 and a Go 1.25.0 toolchain is
+already cached. To use that cached executable without downloading it, set:
+
+```powershell
+$go = Join-Path $env:USERPROFILE 'go\pkg\mod\golang.org\toolchain@v0.0.1-go1.25.0.windows-amd64\bin\go.exe'
+```
+
+## Recorded checks
+
+- The Go test suite and frontend production build passed using cached dependencies. The
+  frontend build reported a bundle-size warning.
+- Focused aggregation tests passed for range boundaries, fractional values, invalid and
+  unknown values, counts, and denominators. A structured ExifTool batch test also passed
+  for out-of-order results, an image error, and the exact `1/60` exposure fraction.
+- The production desktop code compiled with `desktop,production,wv2runtime.error` build
+  tags and cached dependencies. This was a build check only; it did not replace the
+  existing packaged executable or launch the desktop app.
+- Synthetic in-browser checks covered all eight charts, hover and click, keyboard
+  selection, same-folder reset, cancellation, failure preservation, zero/partial/all
+  unknown and empty states, and a 30-category legend. They did not use real photos.
+
+## Local prerequisite check
+
+The Wails 2.15.0 CLI, Node 22.14.0, installed React and Recharts packages, a WebView2 runtime,
+and bundled ExifTool executable and companion directory are present locally. The ExifTool
+binary and desktop runtime were not launched during this check. A suitably isolated
+environment and monitoring for blocked connection attempts have not been established.
 
 Tests should cover the specified range boundaries, fractional values, invalid and unknown
 values, denominators, and one contribution per inspected image. Build success alone does not
@@ -63,3 +97,4 @@ verify native interaction, read-only behavior, or offline behavior.
 
 No large fixtures or elaborate testing infrastructure are required. The native walkthrough,
 runtime write monitoring, and both network scenarios remain unverified until actually run.
+The browser checks do not verify the native desktop runtime or offline behavior.
