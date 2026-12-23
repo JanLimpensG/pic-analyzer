@@ -49,7 +49,7 @@ export default function App() {
         <div>
           <p className="eyebrow">YOUR PHOTOGRAPHY, IN PERSPECTIVE</p>
           <h1>Pic Analyzer</h1>
-          <p className="muted">Discover the patterns behind your Fujifilm photos.</p>
+          <p className="muted">Discover the patterns behind your photos.</p>
         </div>
         <button type="button" onClick={chooseFolder} disabled={busy}>
           {busy ? 'Working…' : 'Choose folder'}

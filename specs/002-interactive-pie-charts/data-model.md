@@ -34,8 +34,9 @@ Shutter durations in seconds are assigned in order to `(0,1/1000]`, `(1/1000,1/5
 `(1/500,1/250]`, `(1/250,1/125]`, `(1/125,1/60]`, `(1/60,1/30]`, `(1/30,1]`,
 or `(1,infinity)`.
 
-The label must communicate the units and open or closed ends. Every positive valid value
-belongs to exactly one interval. Compare numeric values before display formatting; verify
+Labels use whole-number focal lengths and shutter-speed denominators for readability; they
+do not express every fractional endpoint. Every positive valid value belongs to exactly one
+interval. Compare numeric values before display formatting; verify
 the representation of recorded fractional exposure times at the boundaries rather than
 rounding nearby values into another range.
 

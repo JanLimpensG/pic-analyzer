@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 const colors = ['#397f78', '#cf8c53', '#617fa5', '#b95e6a', '#8a79a8', '#9d9c4a', '#4d9dab', '#b17f93'];
 
 /** Displays an interactive distribution and an accessible count and percentage table. */
-export default function DistributionChart({ title, distribution, metadata = true }) {
+export default function DistributionChart({ title, distribution }) {
   const { categories, denominator, unknownCount } = distribution;
   const [pinned, setPinned] = useState(null);
   const [hovered, setHovered] = useState(null);
@@ -27,6 +27,9 @@ export default function DistributionChart({ title, distribution, metadata = true
   return (
     <section className="chart-card" aria-label={`${title} statistics`}>
       <h2>{title}</h2>
+      {(distribution.kind === 'focalLength' || distribution.kind === 'shutterSpeed') && (
+        <p className="muted range-note">Range labels are rounded; grouping uses exact boundaries.</p>
+      )}
       {slices.length > 0 && (
         <div className="pie-layout">
           <div className="pie-visual" aria-hidden="true">
@@ -61,6 +64,7 @@ export default function DistributionChart({ title, distribution, metadata = true
                 <button
                   type="button"
                   className="legend-button"
+                  aria-label={`${slice.label}: ${slice.count} images (${slice.percentage.toFixed(1)}%)`}
                   aria-pressed={pinned === slice.id}
                   onFocus={() => setHovered(slice.id)}
                   onBlur={() => setHovered(null)}
@@ -68,7 +72,6 @@ export default function DistributionChart({ title, distribution, metadata = true
                 >
                   <span className="legend-swatch" style={{ backgroundColor: colors[index % colors.length] }} aria-hidden="true" />
                   <span className="legend-label">{slice.label}</span>
-                  <span className="legend-count">{slice.count} ({slice.percentage.toFixed(1)}%)</span>
                 </button>
               </li>
             ))}
@@ -89,7 +92,7 @@ export default function DistributionChart({ title, distribution, metadata = true
               <td>{category.label}</td><td>{category.count}</td><td>{category.percentage.toFixed(1)}%</td>
             </tr>
           ))}
-          {(metadata || unknownCount > 0) && (
+          {unknownCount > 0 && (
             <tr><td>Unknown</td><td>{unknownCount}</td><td>{unknownPercentage.toFixed(1)}%</td></tr>
           )}
         </tbody>

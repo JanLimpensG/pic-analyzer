@@ -10,6 +10,6 @@ const titles = {
 /** Renders exposure, capture-date, and format distributions. */
 export default function ShootingCharts({ distributions }) {
   return distributions.filter((item) => titles[item.kind]).map((item) => (
-    <DistributionChart key={item.kind} title={titles[item.kind]} distribution={item} metadata={item.kind !== 'format'} />
+    <DistributionChart key={item.kind} title={titles[item.kind]} distribution={item} />
   ));
 }

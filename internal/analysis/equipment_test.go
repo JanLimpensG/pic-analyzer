@@ -43,18 +43,18 @@ func TestFocalLengthRanges(t *testing.T) {
 		value float64
 		label string
 	}{
-		{15, "<= 15 mm"},
-		{15.5, "> 15 to <= 20 mm"},
-		{20, "> 15 to <= 20 mm"},
-		{math.Nextafter(20, math.Inf(1)), "> 20 to <= 24 mm"},
-		{24, "> 20 to <= 24 mm"},
-		{35, "> 24 to <= 35 mm"},
-		{50, "> 35 to <= 50 mm"},
-		{70, "> 50 to <= 70 mm"},
-		{100, "> 70 to <= 100 mm"},
-		{200, "> 100 to <= 200 mm"},
-		{400, "> 200 to <= 400 mm"},
-		{math.Nextafter(400, math.Inf(1)), "> 400 mm"},
+		{15, "Up to 15 mm"},
+		{15.5, "16 to 20 mm"},
+		{20, "16 to 20 mm"},
+		{math.Nextafter(20, math.Inf(1)), "21 to 24 mm"},
+		{24, "21 to 24 mm"},
+		{35, "25 to 35 mm"},
+		{50, "36 to 50 mm"},
+		{70, "51 to 70 mm"},
+		{100, "71 to 100 mm"},
+		{200, "101 to 200 mm"},
+		{400, "201 to 400 mm"},
+		{math.Nextafter(400, math.Inf(1)), "401 mm and above"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.label+"/"+number(&tt.value, "", ""), func(t *testing.T) {
@@ -85,8 +85,8 @@ func TestFocalLengthRangeCounts(t *testing.T) {
 	}
 	got := Equipment(observations)[1]
 	if got.Denominator != 5 || got.UnknownCount != 1 || len(got.Categories) != 2 ||
-		got.Categories[0].Label != "<= 15 mm" || got.Categories[0].Count != 1 || got.Categories[0].Percentage != 20 ||
-		got.Categories[1].Label != "> 15 to <= 20 mm" || got.Categories[1].Count != 3 || got.Categories[1].Percentage != 60 {
+		got.Categories[0].Label != "Up to 15 mm" || got.Categories[0].Count != 1 || got.Categories[0].Percentage != 20 ||
+		got.Categories[1].Label != "16 to 20 mm" || got.Categories[1].Count != 3 || got.Categories[1].Percentage != 60 {
 		t.Fatalf("unexpected focal-length counts: %+v", got)
 	}
 }

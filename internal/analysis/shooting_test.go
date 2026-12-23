@@ -34,16 +34,17 @@ func TestShutterSpeedRanges(t *testing.T) {
 		value float64
 		label string
 	}{
-		{1.0 / 2000, "<= 1/1000 s"},
-		{1.0 / 1000, "<= 1/1000 s"},
-		{math.Nextafter(1.0/1000, math.Inf(1)), "> 1/1000 to <= 1/500 s"},
-		{1.0 / 500, "> 1/1000 to <= 1/500 s"},
-		{1.0 / 250, "> 1/500 to <= 1/250 s"},
-		{1.0 / 125, "> 1/250 to <= 1/125 s"},
-		{1.0 / 60, "> 1/125 to <= 1/60 s"},
-		{1.0 / 30, "> 1/60 to <= 1/30 s"},
-		{1, "> 1/30 to <= 1 s"},
-		{math.Nextafter(1, math.Inf(1)), "> 1 s"},
+		{1.0 / 2000, "Up to 1/1000 s"},
+		{1.0 / 1000, "Up to 1/1000 s"},
+		{math.Nextafter(1.0/1000, math.Inf(1)), "1/999 to 1/500 s"},
+		{1.0 / 999.5, "1/999 to 1/500 s"},
+		{1.0 / 500, "1/999 to 1/500 s"},
+		{1.0 / 250, "1/499 to 1/250 s"},
+		{1.0 / 125, "1/249 to 1/125 s"},
+		{1.0 / 60, "1/124 to 1/60 s"},
+		{1.0 / 30, "1/59 to 1/30 s"},
+		{1, "1/29 to 1 s"},
+		{math.Nextafter(1, math.Inf(1)), "Longer than 1 s"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.label+"/"+number(&tt.value, "", ""), func(t *testing.T) {

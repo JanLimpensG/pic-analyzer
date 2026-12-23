@@ -35,8 +35,13 @@ RAF or Fujifilm-camera JPEG counts as a separate image; JPEG files with an unkno
 non-Fujifilm manufacturer are reported and skipped. Pie charts show recorded settings and
 their shares; focal length and shutter speed are grouped into ranges. Hover a slice or focus
 a legend entry for details, and click a slice or activate a legend entry to pin or clear its
-selection. Unknown appears in a chart's legend only when that chart has unknown values.
+selection. Counts and percentages appear in the table below each chart and in the details.
+Unknown appears only when that chart has unknown values.
 Skipped or unreadable files are reported separately.
+
+Range labels use whole-number focal lengths and shutter-speed denominators for readability.
+Actual measurements are grouped using the original boundaries, so fractional values just
+above a boundary belong to the following range.
 
 Image files are not modified or intentionally uploaded; results are kept in memory only.
 WebView2 uses a local profile and may send diagnostic or crash-report data to Microsoft;
