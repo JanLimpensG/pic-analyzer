@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/big"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -120,7 +121,7 @@ func (r *Reader) ReadBatch(ctx context.Context, requests []Request) ([]ReadResul
 // readArguments constructs a read-only command with automatic configuration disabled.
 func readArguments() []string {
 	return []string{
-		"-config", "", "-json", "-n", "-charset", "filename=UTF8",
+		"-config", "", "-json", "-n", "-l", "-api", "SaveBin=1", "-charset", "filename=UTF8",
 		"-FileType", "-Make", "-Model", "-LensModel", "-FNumber", "-FocalLength",
 		"-ISO", "-ExposureTime", "-DateTimeOriginal", "-Error", "-@", "-",
 	}
@@ -189,7 +190,7 @@ func decode(path, format string, data []byte) (Observation, error) {
 		Aperture:     positiveNumber(record["FNumber"]),
 		FocalLength:  positiveNumber(record["FocalLength"]),
 		ISO:          positiveNumber(record["ISO"]),
-		ShutterSpeed: positiveNumber(record["ExposureTime"]),
+		ShutterSpeed: positiveRationalNumber(record["ExposureTime"]),
 	}
 	if date, err := time.Parse("2006:01:02 15:04:05", textValue(record["DateTimeOriginal"])); err == nil {
 		obs.CaptureMonth = date.Format("2006-01")
@@ -200,7 +201,7 @@ func decode(path, format string, data []byte) (Observation, error) {
 // textValue returns a trimmed recorded string or an empty unknown value.
 func textValue(raw json.RawMessage) string {
 	var value string
-	if json.Unmarshal(raw, &value) != nil {
+	if json.Unmarshal(metadataValue(raw), &value) != nil {
 		return ""
 	}
 	return strings.TrimSpace(value)
@@ -208,10 +209,41 @@ func textValue(raw json.RawMessage) string {
 
 // positiveNumber accepts only finite, positive recorded numeric values.
 func positiveNumber(raw json.RawMessage) *float64 {
+	raw = metadataValue(raw)
 	var value float64
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) || json.Unmarshal(raw, &value) != nil ||
 		value <= 0 || math.IsNaN(value) || math.IsInf(value, 0) {
 		return nil
 	}
 	return &value
+}
+
+// metadataValue unwraps ExifTool's long-format values while accepting plain values.
+func metadataValue(raw json.RawMessage) json.RawMessage {
+	var structured struct {
+		Value json.RawMessage `json:"val"`
+	}
+	if json.Unmarshal(raw, &structured) == nil && len(structured.Value) > 0 {
+		return structured.Value
+	}
+	return raw
+}
+
+// positiveRationalNumber preserves the original EXIF fraction when available.
+func positiveRationalNumber(raw json.RawMessage) *float64 {
+	var structured struct {
+		Rational string `json:"rat"`
+	}
+	if json.Unmarshal(raw, &structured) == nil && structured.Rational != "" {
+		rational, ok := new(big.Rat).SetString(structured.Rational)
+		if !ok || rational.Sign() <= 0 {
+			return nil
+		}
+		value, _ := rational.Float64()
+		if value <= 0 || math.IsInf(value, 0) {
+			return nil
+		}
+		return &value
+	}
+	return positiveNumber(raw)
 }

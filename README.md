@@ -32,14 +32,24 @@ After packaging, start the application directly with `.\build\bin\pic-analyzer.e
 
 Select a folder to analyze its accessible descendants. Folder links are not followed. Each
 RAF or Fujifilm-camera JPEG counts as a separate image; JPEG files with an unknown or
-non-Fujifilm manufacturer are reported and skipped. The charts show recorded settings,
-unknown counts, and any skipped or unreadable files.
+non-Fujifilm manufacturer are reported and skipped. Pie charts show recorded settings and
+their shares; focal length and shutter speed are grouped into ranges. Hover a slice or focus
+a legend entry for details, and click a slice or activate a legend entry to pin or clear its
+selection. Counts and percentages appear in the table below each chart and in the details.
+Unknown appears only when that chart has unknown values.
+Skipped or unreadable files are reported separately.
 
-Everything stays on the computer. Image files and other user data are not modified; results
-are kept in memory only. If ExifTool is unavailable, the application reports an error.
+Range labels use whole-number focal lengths and shutter-speed denominators for readability.
+Actual measurements are grouped using the original boundaries, so fractional values just
+above a boundary belong to the following range.
+
+Image files are not modified or intentionally uploaded; results are kept in memory only.
+WebView2 uses a local profile and may send diagnostic or crash-report data to Microsoft;
+complete offline runtime behavior has not been verified. If ExifTool is unavailable, the
+application reports an error.
 
 For the focused validation procedure, including checks that image files remain unchanged, see
-the [quickstart](specs/001-analyze-photo-statistics/quickstart.md).
+the [quickstart](specs/002-interactive-pie-charts/quickstart.md).
 
 ## Package for Windows
 

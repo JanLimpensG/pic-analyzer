@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"math"
 	"testing"
 
 	"pic-analyzer/internal/metadata"
@@ -34,5 +35,58 @@ func TestEmptyEquipmentDistributions(t *testing.T) {
 		if distribution.Denominator != 0 || len(distribution.Categories) != 0 {
 			t.Fatalf("unexpected empty distribution: %+v", distribution)
 		}
+	}
+}
+
+func TestFocalLengthRanges(t *testing.T) {
+	tests := []struct {
+		value float64
+		label string
+	}{
+		{15, "Up to 15 mm"},
+		{15.5, "16 to 20 mm"},
+		{20, "16 to 20 mm"},
+		{math.Nextafter(20, math.Inf(1)), "21 to 24 mm"},
+		{24, "21 to 24 mm"},
+		{35, "25 to 35 mm"},
+		{50, "36 to 50 mm"},
+		{70, "51 to 70 mm"},
+		{100, "71 to 100 mm"},
+		{200, "101 to 200 mm"},
+		{400, "201 to 400 mm"},
+		{math.Nextafter(400, math.Inf(1)), "401 mm and above"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.label+"/"+number(&tt.value, "", ""), func(t *testing.T) {
+			got := Equipment([]metadata.Observation{{FocalLength: &tt.value}})[1]
+			if got.Denominator != 1 || got.UnknownCount != 0 || len(got.Categories) != 1 ||
+				got.Categories[0].Label != tt.label || got.Categories[0].Percentage != 100 {
+				t.Fatalf("unexpected focal-length range: %+v", got)
+			}
+		})
+	}
+}
+
+func TestInvalidFocalLengthsAreUnknown(t *testing.T) {
+	zero, negative, nan, infinite := 0.0, -1.0, math.NaN(), math.Inf(1)
+	observations := []metadata.Observation{
+		{}, {FocalLength: &zero}, {FocalLength: &negative}, {FocalLength: &nan}, {FocalLength: &infinite},
+	}
+	got := Equipment(observations)[1]
+	if got.Denominator != len(observations) || got.UnknownCount != len(observations) || len(got.Categories) != 0 {
+		t.Fatalf("invalid focal lengths should be unknown: %+v", got)
+	}
+}
+
+func TestFocalLengthRangeCounts(t *testing.T) {
+	first, fractional, next, boundary := 15.0, 15.5, 16.0, 20.0
+	observations := []metadata.Observation{
+		{FocalLength: &first}, {FocalLength: &fractional}, {FocalLength: &next}, {FocalLength: &boundary}, {},
+	}
+	got := Equipment(observations)[1]
+	if got.Denominator != 5 || got.UnknownCount != 1 || len(got.Categories) != 2 ||
+		got.Categories[0].Label != "Up to 15 mm" || got.Categories[0].Count != 1 || got.Categories[0].Percentage != 20 ||
+		got.Categories[1].Label != "16 to 20 mm" || got.Categories[1].Count != 3 || got.Categories[1].Percentage != 60 {
+		t.Fatalf("unexpected focal-length counts: %+v", got)
 	}
 }

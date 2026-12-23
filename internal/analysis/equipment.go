@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,7 +13,18 @@ import (
 func Equipment(observations []metadata.Observation) []Distribution {
 	return []Distribution{
 		distribute("aperture", observations, func(o metadata.Observation) string { return number(o.Aperture, "f/", "") }),
-		distribute("focalLength", observations, func(o metadata.Observation) string { return number(o.FocalLength, "", " mm") }),
+		distributeRanges("focalLength", observations, func(o metadata.Observation) *float64 { return o.FocalLength }, []measurementRange{
+			{15, "Up to 15 mm"},
+			{20, "16 to 20 mm"},
+			{24, "21 to 24 mm"},
+			{35, "25 to 35 mm"},
+			{50, "36 to 50 mm"},
+			{70, "51 to 70 mm"},
+			{100, "71 to 100 mm"},
+			{200, "101 to 200 mm"},
+			{400, "201 to 400 mm"},
+			{math.Inf(1), "401 mm and above"},
+		}),
 		distribute("lens", observations, func(o metadata.Observation) string { return o.Lens }),
 		distribute("camera", observations, func(o metadata.Observation) string { return o.Camera }),
 	}
