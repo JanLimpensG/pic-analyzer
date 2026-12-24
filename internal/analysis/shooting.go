@@ -9,7 +9,17 @@ import (
 // Shooting summarizes ISO, shutter speed, capture month, and image format.
 func Shooting(observations []metadata.Observation) []Distribution {
 	return []Distribution{
-		distribute("iso", observations, func(o metadata.Observation) string { return number(o.ISO, "", "") }),
+		distributeRanges("iso", observations, func(o metadata.Observation) *float64 { return o.ISO }, []measurementRange{
+			{100, "Up to 100"},
+			{200, "101 to 200"},
+			{400, "201 to 400"},
+			{800, "401 to 800"},
+			{1600, "801 to 1600"},
+			{3200, "1601 to 3200"},
+			{6400, "3201 to 6400"},
+			{12800, "6401 to 12800"},
+			{math.Inf(1), "12801 and above"},
+		}),
 		distributeRanges("shutterSpeed", observations, func(o metadata.Observation) *float64 { return o.ShutterSpeed }, []measurementRange{
 			{1.0 / 1000, "Up to 1/1000 s"},
 			{1.0 / 500, "1/999 to 1/500 s"},

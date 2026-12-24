@@ -90,6 +90,7 @@ func (r *Reader) ReadBatch(ctx context.Context, requests []Request) ([]ReadResul
 		paths[i] = absolute
 	}
 	cmd := exec.CommandContext(ctx, r.executable, readArguments()...)
+	hideConsole(cmd)
 	cmd.Stdin = strings.NewReader(strings.Join(paths, "\n") + "\n")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -122,7 +123,7 @@ func (r *Reader) ReadBatch(ctx context.Context, requests []Request) ([]ReadResul
 func readArguments() []string {
 	return []string{
 		"-config", "", "-json", "-n", "-l", "-api", "SaveBin=1", "-charset", "filename=UTF8",
-		"-FileType", "-Make", "-Model", "-LensModel", "-FNumber", "-FocalLength",
+		"-FileType", "-Make", "-Model", "-LensMake", "-LensModel", "-FNumber", "-FocalLength",
 		"-ISO", "-ExposureTime", "-DateTimeOriginal", "-Error", "-@", "-",
 	}
 }
@@ -182,15 +183,16 @@ func decode(path, format string, data []byte) (Observation, error) {
 		return Observation{}, &FileError{Err: fmt.Errorf("expected %s image, found %q", format, actual)}
 	}
 	obs := Observation{
-		Path:         path,
-		Format:       format,
-		Manufacturer: textValue(record["Make"]),
-		Camera:       textValue(record["Model"]),
-		Lens:         textValue(record["LensModel"]),
-		Aperture:     positiveNumber(record["FNumber"]),
-		FocalLength:  positiveNumber(record["FocalLength"]),
-		ISO:          positiveNumber(record["ISO"]),
-		ShutterSpeed: positiveRationalNumber(record["ExposureTime"]),
+		Path:             path,
+		Format:           format,
+		Manufacturer:     textValue(record["Make"]),
+		Camera:           textValue(record["Model"]),
+		LensManufacturer: textValue(record["LensMake"]),
+		Lens:             textValue(record["LensModel"]),
+		Aperture:         positiveNumber(record["FNumber"]),
+		FocalLength:      positiveNumber(record["FocalLength"]),
+		ISO:              positiveNumber(record["ISO"]),
+		ShutterSpeed:     positiveRationalNumber(record["ExposureTime"]),
 	}
 	if date, err := time.Parse("2006:01:02 15:04:05", textValue(record["DateTimeOriginal"])); err == nil {
 		obs.CaptureMonth = date.Format("2006-01")

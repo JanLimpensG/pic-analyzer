@@ -47,11 +47,14 @@ func (a *App) AnalyzeFolder(folder string) (analysis.Result, error) {
 	if err != nil {
 		return analysis.Result{}, err
 	}
-	observations, issues, err := analysis.Scan(a.ctx, absolute, reader)
+	observations, issues, err := analysis.ScanWithProgress(a.ctx, absolute, reader, func(progress analysis.ScanProgress) {
+		runtime.EventsEmit(a.ctx, "analysis:progress", progress)
+	})
 	if err != nil {
 		return analysis.Result{}, err
 	}
 	distributions := append(analysis.Equipment(observations), analysis.Shooting(observations)...)
+	distributions = append(distributions, analysis.CameraBrands(observations))
 	return analysis.Result{
 		SelectedFolder: absolute,
 		Status:         "completed",

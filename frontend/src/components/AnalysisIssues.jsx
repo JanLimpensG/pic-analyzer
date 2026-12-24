@@ -1,7 +1,8 @@
 const labels = {
   unsupported: 'Unsupported format',
   unverified_jpeg: 'JPEG with unknown manufacturer',
-  non_fujifilm_jpeg: 'Non-Fujifilm JPEG',
+  unsupported_jpeg: 'JPEG from an unsupported manufacturer',
+  camera_make_mismatch: 'RAW camera manufacturer does not match format',
   unreadable_image: 'Unreadable image',
   inaccessible_folder: 'Inaccessible folder',
 };

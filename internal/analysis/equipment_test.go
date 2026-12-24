@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"math"
+	"reflect"
 	"testing"
 
 	"pic-analyzer/internal/metadata"
@@ -27,6 +28,51 @@ func TestEquipmentDistributionsCountImagesAndUnknowns(t *testing.T) {
 		if category.Count != 2 || category.Percentage < 66.66 || category.Percentage > 66.67 {
 			t.Fatalf("unexpected %s category: %+v", distribution.Kind, category)
 		}
+	}
+}
+
+func TestCameraAndLensManufacturers(t *testing.T) {
+	observations := []metadata.Observation{
+		{Manufacturer: "Sony", Camera: "Sony X", LensManufacturer: "Sigma", Lens: "Sigma 35mm"},
+		{Manufacturer: "Sony", Camera: "X", LensManufacturer: "Sigma", Lens: "35mm"},
+		{Manufacturer: "Nikon", Camera: "X", LensManufacturer: "Sony", Lens: "35mm"},
+		{Manufacturer: "Panasonic", Camera: "Y", Lens: "35mm"},
+		{Manufacturer: "Olympus"},
+		{},
+	}
+	equipment := Equipment(observations)
+	check := func(distribution Distribution, expected map[string]int, unknown int) {
+		t.Helper()
+		if distribution.Denominator != len(observations) || distribution.UnknownCount != unknown {
+			t.Errorf("%s: wrong denominator or unknown: %+v", distribution.Kind, distribution)
+		}
+		got := make(map[string]int)
+		for _, category := range distribution.Categories {
+			got[category.Label] += category.Count
+		}
+		if !reflect.DeepEqual(got, expected) {
+			t.Errorf("%s: counts = %v, want %v", distribution.Kind, got, expected)
+		}
+	}
+	check(equipment[2], map[string]int{"Sigma 35mm": 2, "Sony 35mm": 1, "35mm": 1}, 2)
+	check(equipment[3], map[string]int{"Sony X": 2, "Nikon X": 1, "Panasonic Y": 1}, 2)
+	check(CameraBrands(observations), map[string]int{"Sony": 2, "Nikon": 1, "Panasonic": 1, "Olympus": 1}, 1)
+}
+
+func TestEquipmentLabelsKeepDistinctIdentities(t *testing.T) {
+	observations := []metadata.Observation{
+		{LensManufacturer: "Sigma", Lens: "Art Sigma 35mm"},
+		{LensManufacturer: "Sony", Lens: "35mm"},
+		{Lens: "Sony 35mm"},
+	}
+	lenses := Equipment(observations)[2]
+	labels := make(map[string]bool)
+	for _, category := range lenses.Categories {
+		labels[category.Label] = true
+	}
+	if len(labels) != 3 || !labels["Art Sigma 35mm"] ||
+		!labels["Sony 35mm (Sony)"] || !labels["Sony 35mm (manufacturer unknown)"] {
+		t.Fatalf("equipment identities or labels were lost: %+v", lenses)
 	}
 }
 
