@@ -3,8 +3,10 @@ package analysis
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"pic-analyzer/internal/metadata"
@@ -63,6 +65,42 @@ func TestScanBatchesMetadataReads(t *testing.T) {
 	observations, _, err := Scan(context.Background(), root, reader)
 	if err != nil || len(observations) != 2 || reader.calls != 1 {
 		t.Fatalf("expected one batch with two observations; got %d calls, %d observations, error %v", reader.calls, len(observations), err)
+	}
+}
+
+func TestScanReportsProgressForAllCandidates(t *testing.T) {
+	root := t.TempDir()
+	for i := 0; i < 65; i++ {
+		if err := os.WriteFile(filepath.Join(root, fmt.Sprintf("%03d.raf", i)), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"unverified.jpg", "unsupported.cr2", "notes.txt"} {
+		if err := os.WriteFile(filepath.Join(root, name), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var progress []ScanProgress
+	reader := &fakeBatchReader{}
+	observations, issues, err := ScanWithProgress(context.Background(), root, reader, func(update ScanProgress) {
+		progress = append(progress, update)
+	})
+	if err != nil || len(observations) != 65 || len(issues) != 2 || reader.calls != 3 {
+		t.Fatalf("unexpected scan: %d observations, %d issues, %d calls, error %v", len(observations), len(issues), reader.calls, err)
+	}
+	want := []ScanProgress{{0, 66}, {32, 66}, {64, 66}, {66, 66}}
+	if !reflect.DeepEqual(progress, want) {
+		t.Fatalf("progress = %+v, want %+v", progress, want)
+	}
+}
+
+func TestScanReportsEmptyProgress(t *testing.T) {
+	var progress []ScanProgress
+	_, _, err := ScanWithProgress(context.Background(), t.TempDir(), &fakeBatchReader{}, func(update ScanProgress) {
+		progress = append(progress, update)
+	})
+	if err != nil || !reflect.DeepEqual(progress, []ScanProgress{{0, 0}}) {
+		t.Fatalf("progress = %+v, error %v", progress, err)
 	}
 }
 

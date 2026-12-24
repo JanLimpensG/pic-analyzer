@@ -29,6 +29,49 @@ func TestShootingDistributions(t *testing.T) {
 	}
 }
 
+func TestISORanges(t *testing.T) {
+	tests := []struct {
+		value float64
+		label string
+	}{
+		{50, "Up to 100"},
+		{100, "Up to 100"},
+		{math.Nextafter(100, math.Inf(1)), "101 to 200"},
+		{200, "101 to 200"},
+		{400, "201 to 400"},
+		{800, "401 to 800"},
+		{1600, "801 to 1600"},
+		{3200, "1601 to 3200"},
+		{6400, "3201 to 6400"},
+		{12800, "6401 to 12800"},
+		{12801, "12801 and above"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.label+"/"+number(&tt.value, "", ""), func(t *testing.T) {
+			got := Shooting([]metadata.Observation{{ISO: &tt.value}})[0]
+			if got.Denominator != 1 || got.UnknownCount != 0 || len(got.Categories) != 1 ||
+				got.Categories[0].Label != tt.label || got.Categories[0].Percentage != 100 {
+				t.Fatalf("unexpected ISO range: %+v", got)
+			}
+		})
+	}
+}
+
+func TestISORangeCountsAndUnknowns(t *testing.T) {
+	low, middle, high := 100.0, 250.0, 400.0
+	zero, negative, nan, infinite := 0.0, -1.0, math.NaN(), math.Inf(1)
+	observations := []metadata.Observation{
+		{ISO: &high}, {ISO: &low}, {ISO: &middle}, {},
+		{ISO: &zero}, {ISO: &negative}, {ISO: &nan}, {ISO: &infinite},
+	}
+	got := Shooting(observations)[0]
+	if got.Denominator != 8 || got.UnknownCount != 5 || len(got.Categories) != 2 ||
+		got.Categories[0].Label != "Up to 100" || got.Categories[0].Count != 1 || got.Categories[0].Percentage != 12.5 ||
+		got.Categories[1].Label != "201 to 400" || got.Categories[1].Count != 2 || got.Categories[1].Percentage != 25 {
+		t.Fatalf("unexpected ISO counts: %+v", got)
+	}
+}
+
 func TestShutterSpeedRanges(t *testing.T) {
 	tests := []struct {
 		value float64

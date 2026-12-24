@@ -22,6 +22,12 @@ type batchMetadataReader interface {
 	ReadBatch(context.Context, []metadata.Request) ([]metadata.ReadResult, error)
 }
 
+// ScanProgress counts candidate files whose metadata has been checked.
+type ScanProgress struct {
+	Completed int `json:"completed"`
+	Total     int `json:"total"`
+}
+
 // normalizeCameraManufacturer maps recognized recorded makes to their display names.
 func normalizeCameraManufacturer(makeName string) string {
 	switch strings.ToUpper(strings.TrimSpace(makeName)) {
@@ -44,6 +50,11 @@ func normalizeCameraManufacturer(makeName string) string {
 // Scan inspects eligible images and reports skipped items in a local folder tree.
 // A selected-root failure or a metadata-tool failure stops the analysis.
 func Scan(ctx context.Context, root string, reader MetadataReader) ([]metadata.Observation, []Issue, error) {
+	return ScanWithProgress(ctx, root, reader, nil)
+}
+
+// ScanWithProgress reports candidate-file counts after discovery and each metadata batch.
+func ScanWithProgress(ctx context.Context, root string, reader MetadataReader, report func(ScanProgress)) ([]metadata.Observation, []Issue, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return nil, nil, fmt.Errorf("resolve selected folder: %w", err)
@@ -85,6 +96,9 @@ func Scan(ctx context.Context, root string, reader MetadataReader) ([]metadata.O
 	})
 	if err != nil {
 		return nil, nil, err
+	}
+	if report != nil {
+		report(ScanProgress{Total: len(requests)})
 	}
 	for start := 0; start < len(requests); {
 		end := start + 32
@@ -135,6 +149,9 @@ func Scan(ctx context.Context, root string, reader MetadataReader) ([]metadata.O
 			observations = append(observations, obs)
 		}
 		start = end
+		if report != nil {
+			report(ScanProgress{Completed: start, Total: len(requests)})
+		}
 	}
 	return observations, issues, nil
 }

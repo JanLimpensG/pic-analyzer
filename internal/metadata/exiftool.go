@@ -90,6 +90,7 @@ func (r *Reader) ReadBatch(ctx context.Context, requests []Request) ([]ReadResul
 		paths[i] = absolute
 	}
 	cmd := exec.CommandContext(ctx, r.executable, readArguments()...)
+	hideConsole(cmd)
 	cmd.Stdin = strings.NewReader(strings.Join(paths, "\n") + "\n")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

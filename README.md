@@ -34,9 +34,14 @@ After packaging, start the application directly with `.\build\bin\pic-analyzer.e
 Select a folder to analyze its accessible descendants. Folder links are not followed. Each
 supported image file counts separately; JPEGs with missing or unsupported camera manufacturers
 and RAW files with conflicting camera manufacturers are reported and skipped. Pie charts
-show recorded settings and their shares, including camera brand; focal length and shutter
-speed are grouped into ranges. Camera labels include the camera manufacturer, and lens labels
+show recorded settings and their shares, including camera brand; ISO, focal length, and shutter
+speed are grouped into ranges. ISO ranges follow full-stop thresholds from 100 through 12800,
+with higher values grouped together. Camera labels include the camera manufacturer, and lens labels
 include the recorded lens manufacturer when available.
+
+While finding images, the app shows an activity message. It then displays progress as candidate
+files are checked in batches, including files subsequently reported as skipped or unreadable.
+On Windows, ExifTool runs without opening console windows.
 
 Hover a slice or focus a legend entry for details, and click a slice or activate a legend
 entry to pin or clear its selection. Counts and percentages appear in the table below each
@@ -44,7 +49,7 @@ chart and in the details. Click or keyboard-activate a table heading to sort it;
 with the largest percentage first. Unknown appears only when that chart has unknown values.
 Skipped or unreadable files are reported separately.
 
-Range labels use whole-number focal lengths and shutter-speed denominators for readability.
+Range labels use whole-number ISO values, focal lengths, and shutter-speed denominators for readability.
 Actual measurements are grouped using the original boundaries, so fractional values just
 above a boundary belong to the following range.
 
