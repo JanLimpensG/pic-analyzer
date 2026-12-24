@@ -22,6 +22,25 @@ type batchMetadataReader interface {
 	ReadBatch(context.Context, []metadata.Request) ([]metadata.ReadResult, error)
 }
 
+// normalizeCameraManufacturer maps recognized recorded makes to their display names.
+func normalizeCameraManufacturer(makeName string) string {
+	switch strings.ToUpper(strings.TrimSpace(makeName)) {
+	case "FUJIFILM", "FUJIFILM CORPORATION":
+		return "Fujifilm"
+	case "SONY", "SONY CORPORATION":
+		return "Sony"
+	case "NIKON", "NIKON CORPORATION":
+		return "Nikon"
+	case "PANASONIC", "PANASONIC CORPORATION", "LUMIX":
+		return "Panasonic"
+	case "OLYMPUS", "OLYMPUS IMAGING CORP.", "OLYMPUS CORPORATION",
+		"OLYMPUS OPTICAL CO.,LTD", "OLYMPUS OPTICAL CO., LTD":
+		return "Olympus"
+	default:
+		return ""
+	}
+}
+
 // Scan inspects eligible images and reports skipped items in a local folder tree.
 // A selected-root failure or a metadata-tool failure stops the analysis.
 func Scan(ctx context.Context, root string, reader MetadataReader) ([]metadata.Observation, []Issue, error) {
@@ -98,14 +117,21 @@ func Scan(ctx context.Context, root string, reader MetadataReader) ([]metadata.O
 				continue
 			}
 			obs := result.Observation
-			if request.Format == "JPEG" && strings.TrimSpace(obs.Manufacturer) == "" {
+			recordedMake := strings.TrimSpace(obs.Manufacturer)
+			cameraMake := normalizeCameraManufacturer(recordedMake)
+			if request.Format == "JPEG" && recordedMake == "" {
 				issues = append(issues, Issue{Path: request.Path, Kind: "unverified_jpeg", Message: "Camera manufacturer is missing"})
 				continue
 			}
-			if request.Format == "JPEG" && !strings.EqualFold(strings.TrimSpace(obs.Manufacturer), "FUJIFILM") {
-				issues = append(issues, Issue{Path: request.Path, Kind: "non_fujifilm_jpeg", Message: "Camera manufacturer is not Fujifilm"})
+			if request.Format == "JPEG" && cameraMake == "" {
+				issues = append(issues, Issue{Path: request.Path, Kind: "unsupported_jpeg", Message: "Camera manufacturer is not supported"})
 				continue
 			}
+			if expected := rawCameraManufacturer(request.Format); expected != "" && recordedMake != "" && cameraMake != expected {
+				issues = append(issues, Issue{Path: request.Path, Kind: "camera_make_mismatch", Message: "Camera manufacturer does not match the RAW format"})
+				continue
+			}
+			obs.Manufacturer = cameraMake
 			observations = append(observations, obs)
 		}
 		start = end
@@ -113,15 +139,33 @@ func Scan(ctx context.Context, root string, reader MetadataReader) ([]metadata.O
 	return observations, issues, nil
 }
 
+// rawCameraManufacturer identifies the expected manufacturer for a supported RAW type.
+func rawCameraManufacturer(format string) string {
+	switch format {
+	case "RAF":
+		return "Fujifilm"
+	case "ARW":
+		return "Sony"
+	case "NEF", "NRW":
+		return "Nikon"
+	case "RW2":
+		return "Panasonic"
+	case "ORF":
+		return "Olympus"
+	default:
+		return ""
+	}
+}
+
 // imageFormat classifies recognized extensions without inspecting their contents.
 func imageFormat(ext string) string {
 	switch strings.ToLower(ext) {
-	case ".raf":
-		return "RAF"
+	case ".raf", ".arw", ".nef", ".nrw", ".rw2", ".orf":
+		return strings.ToUpper(strings.TrimPrefix(ext, "."))
 	case ".jpg", ".jpeg":
 		return "JPEG"
-	case ".3fr", ".arw", ".cr2", ".cr3", ".dng", ".nef", ".nrw", ".orf", ".pef",
-		".raw", ".rw2", ".srw", ".tif", ".tiff", ".png", ".heic", ".webp", ".gif", ".bmp":
+	case ".3fr", ".cr2", ".cr3", ".dng", ".pef",
+		".raw", ".srw", ".tif", ".tiff", ".png", ".heic", ".webp", ".gif", ".bmp":
 		return "unsupported"
 	default:
 		return ""

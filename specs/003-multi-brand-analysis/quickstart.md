@@ -19,6 +19,33 @@ See [spec.md](./spec.md), [data-model.md](./data-model.md), and the
 
 ## Automated checks
 
+Prerequisites checked locally: Go 1.25.0, Node 22.14.0, installed Recharts, and
+ExifTool 13.70 are available. The sample folder contained 9 RAF, 9 JPEG, 12 ORF,
+and 8 RW2 files. No downloads were used.
+
+The focused scanner and metadata tests passed. The opt-in mixed-brand sample test
+inspected all 38 local files (9 RAF, 9 JPEG, 12 ORF, 8 RW2), compared individual and
+batch reads, and verified the complete path, content-hash, and modification-time sets
+were unchanged, including on failure. Sony, Nikon, and the missing JPEG types were
+covered only by synthetic checks; their real-file interoperability remains unverified.
+
+The focused brand/equipment and lens-make tests passed. A synthetic browser check showed the
+brand pie, positive and zero Unknown states, equipment labels, and pinned selection. Before
+sorting was implemented, the table followed category order rather than descending share and
+its headings had no sort controls.
+
+Synthetic browser checks passed for both directions of all sort columns, unrounded shares,
+exact ties, positive and zero Unknown, keyboard activation and `aria-sort`, independent
+table state, unchanged pie order and pinned selection, and successful/cancelled/failed
+analysis reset behavior. All nine charts rendered with their default sort. These checks do
+not verify native desktop behavior.
+
+The complete Go test suite and the frontend production build passed using cached
+dependencies. The frontend build reported a bundle-size warning. A separate desktop
+production build succeeded without replacing the existing packaged executable; it was not
+launched. No suitable runtime/network monitoring or native walkthrough was performed, so
+absence of uploads, runtime writes, and external attempts remains unverified.
+
 From the project directory, with all dependencies cached:
 
 ```powershell

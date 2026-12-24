@@ -8,6 +8,7 @@ export default function DistributionChart({ title, distribution }) {
   const { categories, denominator, unknownCount } = distribution;
   const [pinned, setPinned] = useState(null);
   const [hovered, setHovered] = useState(null);
+  const [sort, setSort] = useState({ column: 'percentage', direction: 'descending' });
   const unknownPercentage = denominator ? unknownCount * 100 / denominator : 0;
   const slices = categories.filter((category) => category.count > 0).map((category) => ({
     ...category,
@@ -18,10 +19,27 @@ export default function DistributionChart({ title, distribution }) {
   }
   const active = pinned ?? hovered;
   const activeSlice = slices.find((slice) => slice.id === active);
+  const rows = [...slices].sort((a, b) => {
+    const comparison = sort.column === 'label'
+      ? a.label.localeCompare(b.label)
+      : a[sort.column] - b[sort.column];
+    return (sort.direction === 'ascending' ? comparison : -comparison) ||
+      a.label.localeCompare(b.label);
+  });
 
   /** Toggles a persistent selection without changing the underlying distribution. */
   function toggle(id) {
     setPinned((current) => current === id ? null : id);
+  }
+
+  /** Changes this chart's table order without altering its pie or selection. */
+  function sortBy(column) {
+    setSort((current) => ({
+      column,
+      direction: current.column === column
+        ? (current.direction === 'ascending' ? 'descending' : 'ascending')
+        : (column === 'label' ? 'ascending' : 'descending'),
+    }));
   }
 
   return (
@@ -85,16 +103,24 @@ export default function DistributionChart({ title, distribution }) {
       )}
       {categories.length === 0 && <p className="muted">No known values for this statistic.</p>}
       <table>
-        <thead><tr><th>Value</th><th>Images</th><th>Share</th></tr></thead>
+        <thead>
+          <tr>
+            {[['label', 'Value'], ['count', 'Images'], ['percentage', 'Share']].map(([column, label]) => (
+              <th key={column} scope="col" aria-sort={sort.column === column ? sort.direction : undefined}>
+                <button type="button" className="table-sort" onClick={() => sortBy(column)}>
+                  {label}
+                  {sort.column === column && <span aria-hidden="true">{sort.direction === 'ascending' ? ' ▲' : ' ▼'}</span>}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
         <tbody>
-          {categories.map((category) => (
-            <tr key={category.label}>
-              <td>{category.label}</td><td>{category.count}</td><td>{category.percentage.toFixed(1)}%</td>
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <td>{row.label}</td><td>{row.count}</td><td>{row.percentage.toFixed(1)}%</td>
             </tr>
           ))}
-          {unknownCount > 0 && (
-            <tr><td>Unknown</td><td>{unknownCount}</td><td>{unknownPercentage.toFixed(1)}%</td></tr>
-          )}
         </tbody>
       </table>
     </section>

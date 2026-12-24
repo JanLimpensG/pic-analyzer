@@ -12,6 +12,25 @@ import (
 
 type fakeReader func(string, string) (metadata.Observation, error)
 
+func TestNormalizeCameraManufacturer(t *testing.T) {
+	tests := []struct{ input, want string }{
+		{"  fujiFILM  ", "Fujifilm"},
+		{"SONY", "Sony"},
+		{"NIKON CORPORATION", "Nikon"},
+		{" lumix ", "Panasonic"},
+		{"Panasonic", "Panasonic"},
+		{"OLYMPUS IMAGING CORP.", "Olympus"},
+		{"OLYMPUS OPTICAL CO.,LTD", "Olympus"},
+		{"Not Sony", ""},
+		{"", ""},
+	}
+	for _, tt := range tests {
+		if got := normalizeCameraManufacturer(tt.input); got != tt.want {
+			t.Errorf("normalizeCameraManufacturer(%q) = %q, want %q", tt.input, got, tt.want)
+		}
+	}
+}
+
 func (f fakeReader) Read(_ context.Context, path, format string) (metadata.Observation, error) {
 	return f(path, format)
 }
@@ -79,7 +98,7 @@ func TestScanClassifiesImagesAndDescendants(t *testing.T) {
 	if len(observations) != 2 || len(issues) != 4 {
 		t.Fatalf("got %d observations and %d issues: %+v", len(observations), len(issues), issues)
 	}
-	for _, kind := range []string{"unverified_jpeg", "non_fujifilm_jpeg", "unreadable_image", "unsupported"} {
+	for _, kind := range []string{"unverified_jpeg", "unsupported_jpeg", "unreadable_image", "unsupported"} {
 		found := false
 		for _, issue := range issues {
 			found = found || issue.Kind == kind
@@ -106,5 +125,62 @@ func TestScanDoesNotFollowFolderLinks(t *testing.T) {
 	observations, _, err := Scan(context.Background(), root, reader)
 	if err != nil || len(observations) != 0 {
 		t.Fatalf("unexpected scan result: %v, %v", observations, err)
+	}
+}
+
+func TestScanSupportsMixedCameraFormats(t *testing.T) {
+	tests := []struct {
+		name, makeName, format, issue string
+	}{
+		{"f.RAF", "FUJIFILM", "RAF", ""},
+		{"s.ARW", "SONY", "ARW", ""},
+		{"n.NEF", "NIKON CORPORATION", "NEF", ""},
+		{"n.NRW", "NIKON CORPORATION", "NRW", ""},
+		{"p.RW2", "Panasonic", "RW2", ""},
+		{"o.ORF", "OLYMPUS IMAGING CORP.", "ORF", ""},
+		{"f.jpg", "FUJIFILM", "JPEG", ""},
+		{"s.jpg", "SONY", "JPEG", ""},
+		{"n.jpg", "NIKON CORPORATION", "JPEG", ""},
+		{"p.jpg", "LUMIX", "JPEG", ""},
+		{"o.jpg", "OLYMPUS IMAGING CORP.", "JPEG", ""},
+		{"missing.orf", "", "ORF", ""},
+		{"bad.orf", "SONY", "ORF", "camera_make_mismatch"},
+		{"unknown.jpg", "", "JPEG", "unverified_jpeg"},
+		{"other.jpg", "Other", "JPEG", "unsupported_jpeg"},
+		{"unsupported.cr2", "", "unsupported", "unsupported"},
+	}
+	root := t.TempDir()
+	makes := make(map[string]string)
+	for _, tt := range tests {
+		if err := os.WriteFile(filepath.Join(root, tt.name), []byte("fixture"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		makes[tt.name] = tt.makeName
+		if got := imageFormat(filepath.Ext(tt.name)); got != tt.format {
+			t.Errorf("%s: format = %q, want %q", tt.name, got, tt.format)
+		}
+	}
+	reader := fakeReader(func(path, format string) (metadata.Observation, error) {
+		return metadata.Observation{Path: path, Format: format, Manufacturer: makes[filepath.Base(path)]}, nil
+	})
+	observations, issues, err := Scan(context.Background(), root, reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byPath := make(map[string]bool)
+	for _, observation := range observations {
+		byPath[filepath.Base(observation.Path)] = true
+	}
+	byIssue := make(map[string]string)
+	for _, issue := range issues {
+		byIssue[filepath.Base(issue.Path)] = issue.Kind
+	}
+	for _, tt := range tests {
+		if tt.issue == "" && !byPath[tt.name] {
+			t.Errorf("%s should be included", tt.name)
+		}
+		if tt.issue != "" && (byPath[tt.name] || byIssue[tt.name] != tt.issue) {
+			t.Errorf("%s: included=%v, issue=%q, want %q", tt.name, byPath[tt.name], byIssue[tt.name], tt.issue)
+		}
 	}
 }

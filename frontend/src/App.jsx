@@ -10,6 +10,7 @@ const equipmentTitles = {
   focalLength: 'Focal length',
   lens: 'Lens',
   camera: 'Camera',
+  cameraBrand: 'Camera brand',
 };
 
 /** Provides the local folder-selection and photo-statistics dashboard. */
@@ -61,13 +62,13 @@ export default function App() {
           <strong>{result ? result.selectedFolder : 'No folder selected'}</strong>
           <p>{result ? `${result.inspectedCount} images inspected` : 'Choose a folder to start.'}</p>
         </div>
-        <span>Fujifilm RAF + JPEG · Folder links are not followed</span>
+        <span>Fujifilm, Sony, Nikon, Panasonic and Olympus · Folder links are not followed</span>
       </section>
 
       {busy && <p className="notice" role="status">{activeFolder ? `Analyzing ${activeFolder}…` : 'Opening folder picker…'}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {!result && !busy && <section className="empty"><h2>See how you shoot</h2><p>Select a folder to explore your camera, lens, aperture, and focal length.</p></section>}
-      {result && result.inspectedCount === 0 && <section className="empty"><h2>No inspectable images</h2><p>No supported Fujifilm photos were found in this folder.</p></section>}
+      {result && result.inspectedCount === 0 && <section className="empty"><h2>No inspectable images</h2><p>No supported photos were found in this folder.</p></section>}
       {result && <AnalysisIssues issues={result.issues} />}
       {result && result.inspectedCount > 0 && (
         <div className="chart-grid" key={collectionVersion}>

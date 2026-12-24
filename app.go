@@ -52,6 +52,7 @@ func (a *App) AnalyzeFolder(folder string) (analysis.Result, error) {
 		return analysis.Result{}, err
 	}
 	distributions := append(analysis.Equipment(observations), analysis.Shooting(observations)...)
+	distributions = append(distributions, analysis.CameraBrands(observations))
 	return analysis.Result{
 		SelectedFolder: absolute,
 		Status:         "completed",

@@ -46,6 +46,24 @@ func TestDecodeInvalidRationalExposureIsUnknown(t *testing.T) {
 	}
 }
 
+func TestDecodeLensManufacturer(t *testing.T) {
+	for _, tt := range []struct {
+		raw  string
+		want string
+	}{
+		{`[{"FileType":{"val":"JPEG"},"Make":{"val":"SONY"},"LensMake":{"val":"Sigma"},"LensModel":{"val":"35mm"}}]`, "Sigma"},
+		{`[{"FileType":{"val":"JPEG"},"Make":{"val":"SONY"},"LensModel":{"val":"35mm"}}]`, ""},
+	} {
+		observation, err := decode("photo.jpg", "JPEG", []byte(tt.raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if observation.LensManufacturer != tt.want {
+			t.Errorf("lens make = %q, want %q", observation.LensManufacturer, tt.want)
+		}
+	}
+}
+
 func TestDecodeMissingAndInvalidValues(t *testing.T) {
 	raw := []byte(`[{"FileType":"RAF","FNumber":0,"ISO":-1,"DateTimeOriginal":"2024:15:50 00:00:00"}]`)
 	got, err := decode("photo.raf", "RAF", raw)
@@ -73,6 +91,20 @@ func TestDecodeBatchMatchesFilesAndReportsUnreadableImages(t *testing.T) {
 	var fileErr *FileError
 	if !errors.As(results[2].Err, &fileErr) {
 		t.Fatalf("expected an image-specific error: %v", results[2].Err)
+	}
+}
+
+func TestDecodeRejectsMismatchedActualFormat(t *testing.T) {
+	for _, format := range []string{"RAF", "ARW", "NEF", "NRW", "RW2", "ORF", "JPEG"} {
+		raw := []byte(`[{"FileType":{"val":"` + format + `"}}]`)
+		if _, err := decode("photo", format, raw); err != nil {
+			t.Errorf("%s should be accepted: %v", format, err)
+		}
+		_, err := decode("photo", "JPEG", raw)
+		var fileErr *FileError
+		if format != "JPEG" && !errors.As(err, &fileErr) {
+			t.Errorf("%s as JPEG should be a file error: %v", format, err)
+		}
 	}
 }
 

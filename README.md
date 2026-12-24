@@ -1,15 +1,16 @@
 # Pic Analyzer
 
-Pic Analyzer is a local, single-user desktop application for exploring Fujifilm photo
-metadata. It reads RAF and Fujifilm-camera JPEG files without modifying the originals.
+Pic Analyzer is a local, single-user desktop application for exploring photo metadata.
+It reads Fujifilm RAF, Sony ARW, Nikon NEF/NRW, Panasonic/Lumix RW2, Olympus ORF, and
+JPEG files from those camera brands without modifying the originals.
 
 ## Development prerequisites
 
 - Windows 10 or 11, Go 1.25 or newer, Node.js 22, and the WebView2 runtime.
 - Wails v2.15.0 and ExifTool 13.70. Install ExifTool from its
   [official distribution](https://exiftool.org/) and make it available on PATH.
-- A small set of local Fujifilm RAF and JPEG test copies, as described in the
-  [quickstart](specs/001-analyze-photo-statistics/quickstart.md).
+- Local image samples for optional validation, as described in the
+  [quickstart](specs/003-multi-brand-analysis/quickstart.md).
 
 ExifTool must be on PATH for development or packaged beside the application. The application
 does not download tools at runtime.
@@ -31,12 +32,16 @@ Wails commands. This does not change the machine-wide Go configuration.
 After packaging, start the application directly with `.\build\bin\pic-analyzer.exe`.
 
 Select a folder to analyze its accessible descendants. Folder links are not followed. Each
-RAF or Fujifilm-camera JPEG counts as a separate image; JPEG files with an unknown or
-non-Fujifilm manufacturer are reported and skipped. Pie charts show recorded settings and
-their shares; focal length and shutter speed are grouped into ranges. Hover a slice or focus
-a legend entry for details, and click a slice or activate a legend entry to pin or clear its
-selection. Counts and percentages appear in the table below each chart and in the details.
-Unknown appears only when that chart has unknown values.
+supported image file counts separately; JPEGs with missing or unsupported camera manufacturers
+and RAW files with conflicting camera manufacturers are reported and skipped. Pie charts
+show recorded settings and their shares, including camera brand; focal length and shutter
+speed are grouped into ranges. Camera labels include the camera manufacturer, and lens labels
+include the recorded lens manufacturer when available.
+
+Hover a slice or focus a legend entry for details, and click a slice or activate a legend
+entry to pin or clear its selection. Counts and percentages appear in the table below each
+chart and in the details. Click or keyboard-activate a table heading to sort it; tables start
+with the largest percentage first. Unknown appears only when that chart has unknown values.
 Skipped or unreadable files are reported separately.
 
 Range labels use whole-number focal lengths and shutter-speed denominators for readability.
@@ -49,7 +54,7 @@ complete offline runtime behavior has not been verified. If ExifTool is unavaila
 application reports an error.
 
 For the focused validation procedure, including checks that image files remain unchanged, see
-the [quickstart](specs/002-interactive-pie-charts/quickstart.md).
+the [quickstart](specs/003-multi-brand-analysis/quickstart.md).
 
 ## Package for Windows
 

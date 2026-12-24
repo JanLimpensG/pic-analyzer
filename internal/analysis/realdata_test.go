@@ -187,3 +187,104 @@ func fileFingerprint(path string) ([32]byte, int64, error) {
 	copy(sum[:], hash.Sum(nil))
 	return sum, info.ModTime().UnixNano(), nil
 }
+
+// TestRealMixedBrandSamples reads the authorized sample collection without changing it.
+func TestRealMixedBrandSamples(t *testing.T) {
+	root := os.Getenv("PIC_ANALYZER_TEST_FOLDER")
+	if root == "" {
+		t.Skip("set PIC_ANALYZER_TEST_FOLDER to run the local photo check")
+	}
+	type fingerprint struct {
+		hash [32]byte
+		time int64
+	}
+	snapshot := func() (map[string]fingerprint, error) {
+		files := make(map[string]fingerprint)
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 {
+				return nil
+			}
+			hash, timestamp, err := fileFingerprint(path)
+			if err != nil {
+				return err
+			}
+			files[path] = fingerprint{hash, timestamp}
+			return nil
+		})
+		return files, err
+	}
+	before, err := snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		after, err := snapshot()
+		if err != nil {
+			t.Errorf("could not fingerprint the sample collection after analysis: %v", err)
+		} else if !reflect.DeepEqual(before, after) {
+			t.Error("sample paths, contents, or modification times changed")
+		}
+	})
+	reader, err := metadata.NewReader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	observations, issues, err := Scan(context.Background(), root, reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) != 0 {
+		t.Fatalf("sample scan reported %d issues", len(issues))
+	}
+	counts := make(map[string]int)
+	var requests []metadata.Request
+	for _, observation := range observations {
+		counts[observation.Format]++
+		if counts[observation.Format] <= 2 {
+			requests = append(requests, metadata.Request{Path: observation.Path, Format: observation.Format})
+		}
+	}
+	for _, format := range []string{"RAF", "JPEG", "ORF", "RW2"} {
+		if counts[format] == 0 {
+			t.Errorf("no %s samples were inspected", format)
+		}
+	}
+	brands := CameraBrands(observations)
+	expectedBrands := map[string]int{
+		"Fujifilm":  counts["RAF"] + counts["JPEG"],
+		"Olympus":   counts["ORF"],
+		"Panasonic": counts["RW2"],
+	}
+	actualBrands := make(map[string]int)
+	for _, category := range brands.Categories {
+		actualBrands[category.Label] = category.Count
+	}
+	if brands.UnknownCount != 0 || !reflect.DeepEqual(actualBrands, expectedBrands) {
+		t.Errorf("unexpected camera-brand totals: %v, unknown %d", actualBrands, brands.UnknownCount)
+	}
+	distributions := append(Equipment(observations), Shooting(observations)...)
+	distributions = append(distributions, brands)
+	for _, distribution := range distributions {
+		total := distribution.UnknownCount
+		for _, category := range distribution.Categories {
+			total += category.Count
+		}
+		if distribution.Denominator != len(observations) || total != len(observations) {
+			t.Errorf("%s did not count each image once", distribution.Kind)
+		}
+	}
+	batch, err := reader.ReadBatch(context.Background(), requests)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, request := range requests {
+		single, err := reader.Read(context.Background(), request.Path, request.Format)
+		if err != nil || batch[i].Err != nil || !reflect.DeepEqual(single, batch[i].Observation) {
+			t.Errorf("%s batch and individual results differ: single error %v, batch error %v", request.Format, err, batch[i].Err)
+		}
+	}
+	t.Logf("inspected sample counts by format: %v", counts)
+}
