@@ -58,25 +58,47 @@ func (a *App) AnalyzeFolder(folder string) (analysis.Result, error) {
 	if err != nil {
 		return analysis.Result{}, err
 	}
-	collection, revision := a.publishCollection(observations)
+	collection := analysis.NewCollection(observations)
+	view, err := collection.View("", analysis.RatingSelection{Mode: "unrated"}, nil)
+	if err != nil {
+		return analysis.Result{}, fmt.Errorf("prepare initial view: %w", err)
+	}
+	revision := a.publishPrepared(collection)
+	view.Revision = revision
 	return analysis.Result{
 		Revision:       revision,
 		SelectedFolder: absolute,
 		Status:         "completed",
 		InspectedCount: len(observations),
 		Issues:         issues,
-		Distributions:  collection.Distributions(),
+		Distributions:  view.Distributions,
+		View:           view,
 	}, nil
 }
 
 // publishCollection replaces the retained collection after successful analysis.
 func (a *App) publishCollection(observations []metadata.Observation) (*analysis.Collection, string) {
 	collection := analysis.NewCollection(observations)
+	return collection, a.publishPrepared(collection)
+}
+
+// publishPrepared atomically replaces the retained collection after its initial view succeeds.
+func (a *App) publishPrepared(collection *analysis.Collection) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.revision++
 	a.collection = collection
-	return collection, strconv.FormatUint(a.revision, 10)
+	return strconv.FormatUint(a.revision, 10)
+}
+
+// ApplyRatingFilter calculates a revision-checked view without rereading images.
+func (a *App) ApplyRatingFilter(revision string, rating analysis.RatingSelection, chart *analysis.ChartSelection) (analysis.RatingView, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.collection == nil || revision == "" || revision != strconv.FormatUint(a.revision, 10) {
+		return analysis.RatingView{}, fmt.Errorf("analysis has changed; select a filter from the current collection")
+	}
+	return a.collection.View(revision, rating, chart)
 }
 
 // ApplyFilter calculates a view for a category in the current analyzed collection.

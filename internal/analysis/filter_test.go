@@ -8,6 +8,86 @@ import (
 	"pic-analyzer/internal/metadata"
 )
 
+func TestRatingAndChartViews(t *testing.T) {
+	iso100, iso400 := 100.0, 400.0
+	four := 4
+	collection := NewCollection([]metadata.Observation{
+		{ISO: &iso100, Rating: metadata.Rating{State: metadata.RatingRated, Stars: 4}},
+		{ISO: &iso400, Rating: metadata.Rating{State: metadata.RatingRated, Stars: 4}},
+		{ISO: &iso100},
+		{Rating: metadata.Rating{State: metadata.RatingInvalid}},
+	})
+	chart := &ChartSelection{Kind: "iso", CategoryID: collection.assignments["iso"][0]}
+	view, err := collection.View("1", RatingSelection{Mode: "rated", Stars: &four}, chart)
+	if err != nil || view.RatingCount != 2 || view.MatchingCount != 1 || view.InvalidRatingCount != 1 {
+		t.Fatalf("unexpected intersection: %+v, %v", view, err)
+	}
+	for _, dist := range view.Distributions {
+		want := 1
+		if dist.Kind == "iso" {
+			want = 2
+		}
+		if dist.Denominator != want {
+			t.Errorf("%s denominator = %d, want %d", dist.Kind, dist.Denominator, want)
+		}
+	}
+	emptyChart := &ChartSelection{Kind: "iso", CategoryID: collection.assignments["iso"][3]}
+	empty, err := collection.View("1", RatingSelection{Mode: "rated", Stars: &four}, emptyChart)
+	if err != nil || empty.MatchingCount != 0 || empty.RatingCount != 2 || empty.Chart == nil {
+		t.Fatalf("previously valid zero intersection: %+v, %v", empty, err)
+	}
+	for _, dist := range empty.Distributions {
+		if dist.Kind != "iso" && (dist.Denominator != 0 || len(dist.Categories) != 0 || dist.UnknownCount != 0) {
+			t.Errorf("non-empty zero distribution: %+v", dist)
+		}
+	}
+	any, err := collection.View("1", RatingSelection{Mode: "any"}, nil)
+	if err != nil || any.MatchingCount != 4 {
+		t.Fatalf("any rating: %+v, %v", any, err)
+	}
+	unrated, err := collection.View("1", RatingSelection{Mode: "unrated"}, nil)
+	if err != nil || unrated.MatchingCount != 1 {
+		t.Fatalf("unrated: %+v, %v", unrated, err)
+	}
+	for _, selection := range []RatingSelection{
+		{Mode: "rated"}, {Mode: "any", Stars: &four}, {Mode: "invalid"},
+	} {
+		if _, err := collection.View("1", selection, nil); err == nil {
+			t.Errorf("accepted invalid selection %+v", selection)
+		}
+	}
+	if _, err := collection.View("1", RatingSelection{Mode: "any"}, &ChartSelection{Kind: "iso", CategoryID: "invalid"}); err == nil {
+		t.Fatal("accepted invalid chart category")
+	}
+}
+
+func TestAnyAndUnratedKeepInvalidSeparate(t *testing.T) {
+	stars := 2
+	collection := NewCollection([]metadata.Observation{
+		{},
+		{Rating: metadata.Rating{State: metadata.RatingInvalid}},
+		{Rating: metadata.Rating{State: metadata.RatingRated, Stars: stars}},
+	})
+	for _, tt := range []struct {
+		selection RatingSelection
+		want      int
+	}{
+		{RatingSelection{Mode: "any"}, 3},
+		{RatingSelection{Mode: "unrated"}, 1},
+		{RatingSelection{Mode: "rated", Stars: &stars}, 1},
+	} {
+		view, err := collection.View("1", tt.selection, nil)
+		if err != nil || view.MatchingCount != tt.want || view.InvalidRatingCount != 1 {
+			t.Errorf("%+v: view=%+v err=%v", tt.selection, view, err)
+		}
+	}
+	absent := 5
+	empty, err := collection.View("1", RatingSelection{Mode: "rated", Stars: &absent}, nil)
+	if err != nil || empty.MatchingCount != 0 || empty.Distributions[0].Denominator != 0 {
+		t.Fatalf("empty rating: %+v, %v", empty, err)
+	}
+}
+
 func TestCollectionPreservesDistributionsAndCategoryIdentity(t *testing.T) {
 	first, second := 100.0, 400.0
 	observations := []metadata.Observation{

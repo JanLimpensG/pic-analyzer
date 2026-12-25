@@ -10,6 +10,10 @@ export function ApplyFilter(arg1, arg2, arg3) {
   return window['go']['main']['App']['ApplyFilter'](arg1, arg2, arg3);
 }
 
+export function ApplyRatingFilter(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ApplyRatingFilter'](arg1, arg2, arg3);
+}
+
 export function SelectFolder() {
   return window['go']['main']['App']['SelectFolder']();
 }

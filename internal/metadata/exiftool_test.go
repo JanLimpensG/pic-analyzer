@@ -2,12 +2,82 @@ package metadata
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
 )
+
+func TestEmbeddedRatingSources(t *testing.T) {
+	tests := []struct {
+		name, record string
+		state        RatingState
+		stars        int
+	}{
+		{"missing", `{}`, RatingUnrated, 0},
+		{"zero", `{"XMP-xmp:Rating":{"val":0}}`, RatingUnrated, 0},
+		{"five", `{"XMP-xmp:Rating":{"val":5}}`, RatingRated, 5},
+		{"sony", `{"Sony:Rating":{"val":2}}`, RatingRated, 2},
+		{"fuji zero", `{"FujiFilm:Rating":{"val":0}}`, RatingUnrated, 0},
+		{"fuji stars", `{"FujiFilm:Rating":{"val":3}}`, RatingRated, 3},
+		{"ignored exif", `{"IFD0:Rating":{"val":5}}`, RatingUnrated, 0},
+		{"ignored nikon", `{"Nikon:Rating":{"val":4}}`, RatingUnrated, 0},
+		{"ignored exif with xmp", `{"IFD0:Rating":{"val":5},"XMP-xmp:Rating":{"val":2}}`, RatingRated, 2},
+		{"unverified source", `{"Other:Rating":{"val":2}}`, RatingInvalid, 0},
+		{"xmp overrides camera", `{"Sony:Rating":{"val":0},"XMP-xmp:Copy1:Rating":{"val":4}}`, RatingRated, 4},
+		{"duplicate agreement", `{"XMP-xmp:Rating":{"val":2},"XMP-xmp:Copy1:Rating":{"val":2}}`, RatingRated, 2},
+		{"duplicate conflict", `{"XMP-xmp:Rating":{"val":2},"XMP-xmp:Copy1:Rating":{"val":3}}`, RatingInvalid, 0},
+		{"invalid xmp not rescued", `{"Sony:Rating":{"val":2},"XMP-xmp:Rating":{"val":-1}}`, RatingInvalid, 0},
+		{"fraction", `{"XMP-xmp:Rating":{"val":2.5}}`, RatingInvalid, 0},
+		{"malformed", `{"XMP-xmp:Rating":{"val":"bad"}}`, RatingInvalid, 0},
+		{"null", `{"XMP-xmp:Rating":{"val":null}}`, RatingInvalid, 0},
+		{"unreadable warning", `{"ExifTool:Warning":{"val":"Error reading XMP rating"}}`, RatingInvalid, 0},
+		{"unreadable xmp", `{"ExifTool:Warning":{"val":"Invalid XMP metadata"}}`, RatingInvalid, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var record map[string]json.RawMessage
+			if err := json.Unmarshal([]byte(tt.record), &record); err != nil {
+				t.Fatal(err)
+			}
+			got := decodeRating(record)
+			if got.State != tt.state || got.Stars != tt.stars {
+				t.Fatalf("rating = %+v, want %s/%d", got, tt.state, tt.stars)
+			}
+		})
+	}
+	for stars := 1; stars <= 5; stars++ {
+		raw, _ := json.Marshal(stars)
+		got := decodeRating(map[string]json.RawMessage{"XMP-xmp:Rating": raw})
+		if got.State != RatingRated || got.Stars != stars {
+			t.Fatalf("rating %d = %+v", stars, got)
+		}
+	}
+}
+
+func TestRatingReadArgumentsAreReadOnly(t *testing.T) {
+	args := ratingReadArguments()
+	if !reflect.DeepEqual(args[:2], []string{"-config", ""}) ||
+		!reflect.DeepEqual(args[len(args)-2:], []string{"-@", "-"}) {
+		t.Fatalf("unexpected rating arguments: %q", args)
+	}
+	for _, required := range []string{"-n", "-l", "-a", "-G1:4", "-Rating"} {
+		found := false
+		for _, arg := range args {
+			found = found || arg == required
+		}
+		if !found {
+			t.Errorf("missing argument %s", required)
+		}
+	}
+	for _, arg := range args {
+		if strings.Contains(arg, "=") && arg != "filename=UTF8" && arg != "SaveBin=1" {
+			t.Fatalf("unexpected assignment in rating arguments: %q", arg)
+		}
+	}
+}
 
 func TestDecodeMetadata(t *testing.T) {
 	raw := []byte(`[{"FileType":"JPEG","Make":" FUJIFILM ","Model":"X-T5","LensModel":"XF 35mm","FNumber":2.8,"FocalLength":35,"ISO":400,"ExposureTime":0.008,"DateTimeOriginal":"2024:07:03 14:30:00"}]`)
