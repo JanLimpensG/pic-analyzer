@@ -240,9 +240,23 @@ func TestRealMixedBrandSamples(t *testing.T) {
 		t.Fatalf("sample scan reported %d issues", len(issues))
 	}
 	counts := make(map[string]int)
+	expectedBrands := make(map[string]int)
+	expectedUnknown := 0
 	var requests []metadata.Request
 	for _, observation := range observations {
 		counts[observation.Format]++
+		expected := ""
+		if observation.Manufacturer != "" {
+			expected = rawCameraManufacturer(observation.Format)
+			if expected == "" {
+				expected = normalizeCameraManufacturer(observation.Manufacturer)
+			}
+		}
+		if expected == "" {
+			expectedUnknown++
+		} else {
+			expectedBrands[expected]++
+		}
 		if counts[observation.Format] <= 2 {
 			requests = append(requests, metadata.Request{Path: observation.Path, Format: observation.Format})
 		}
@@ -253,16 +267,11 @@ func TestRealMixedBrandSamples(t *testing.T) {
 		}
 	}
 	brands := CameraBrands(observations)
-	expectedBrands := map[string]int{
-		"Fujifilm":  counts["RAF"] + counts["JPEG"],
-		"Olympus":   counts["ORF"],
-		"Panasonic": counts["RW2"],
-	}
 	actualBrands := make(map[string]int)
 	for _, category := range brands.Categories {
 		actualBrands[category.Label] = category.Count
 	}
-	if brands.UnknownCount != 0 || !reflect.DeepEqual(actualBrands, expectedBrands) {
+	if brands.UnknownCount != expectedUnknown || !reflect.DeepEqual(actualBrands, expectedBrands) {
 		t.Errorf("unexpected camera-brand totals: %v, unknown %d", actualBrands, brands.UnknownCount)
 	}
 	distributions := append(Equipment(observations), Shooting(observations)...)
@@ -274,6 +283,18 @@ func TestRealMixedBrandSamples(t *testing.T) {
 		}
 		if distribution.Denominator != len(observations) || total != len(observations) {
 			t.Errorf("%s did not count each image once", distribution.Kind)
+		}
+	}
+	collection := NewCollection(observations)
+	for _, brand := range brands.Categories {
+		view, err := collection.Filter("samples", "cameraBrand", brand.ID)
+		if err != nil || view.MatchingCount != expectedBrands[brand.Label] {
+			t.Fatalf("brand filter %s: count %d, error %v", brand.Label, view.MatchingCount, err)
+		}
+		for _, distribution := range view.Distributions {
+			if distribution.Kind != "cameraBrand" && distribution.Denominator != view.MatchingCount {
+				t.Errorf("%s subset denominator is %d, want %d", distribution.Kind, distribution.Denominator, view.MatchingCount)
+			}
 		}
 	}
 	batch, err := reader.ReadBatch(context.Background(), requests)

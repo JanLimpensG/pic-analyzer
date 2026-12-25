@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strconv"
+	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -13,7 +15,10 @@ import (
 
 // App exposes the local folder selection and analysis operations to the UI.
 type App struct {
-	ctx context.Context
+	ctx        context.Context
+	mu         sync.RWMutex
+	collection *analysis.Collection
+	revision   uint64
 }
 
 // NewApp creates an application instance.
@@ -53,13 +58,33 @@ func (a *App) AnalyzeFolder(folder string) (analysis.Result, error) {
 	if err != nil {
 		return analysis.Result{}, err
 	}
-	distributions := append(analysis.Equipment(observations), analysis.Shooting(observations)...)
-	distributions = append(distributions, analysis.CameraBrands(observations))
+	collection, revision := a.publishCollection(observations)
 	return analysis.Result{
+		Revision:       revision,
 		SelectedFolder: absolute,
 		Status:         "completed",
 		InspectedCount: len(observations),
 		Issues:         issues,
-		Distributions:  distributions,
+		Distributions:  collection.Distributions(),
 	}, nil
+}
+
+// publishCollection replaces the retained collection after successful analysis.
+func (a *App) publishCollection(observations []metadata.Observation) (*analysis.Collection, string) {
+	collection := analysis.NewCollection(observations)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.revision++
+	a.collection = collection
+	return collection, strconv.FormatUint(a.revision, 10)
+}
+
+// ApplyFilter calculates a view for a category in the current analyzed collection.
+func (a *App) ApplyFilter(revision, kind, categoryID string) (analysis.FilteredView, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.collection == nil || revision == "" || revision != strconv.FormatUint(a.revision, 10) {
+		return analysis.FilteredView{}, fmt.Errorf("analysis has changed; select a category from the current collection")
+	}
+	return a.collection.Filter(revision, kind, categoryID)
 }
