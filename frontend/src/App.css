@@ -34,6 +34,10 @@ th { color: #73847e; font-weight: 600; }
 .notice, .error { padding: 12px 16px; border-radius: 8px; margin: 12px 0; overflow-wrap: anywhere; }
 .notice { background: #e5f1ee; }
 .notice progress { display: block; width: 100%; margin-top: 8px; accent-color: #245f59; }
+.filter-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.filter-status p { overflow-wrap: anywhere; }
+.filter-status button { padding: 8px 12px; }
+.pie-visual[aria-disabled="true"] { cursor: wait; }
 .error { background: #fce8e5; color: #8c2c22; }
 .issues { background: #fff8e7; border: 1px solid #f0dfb6; border-radius: 12px; margin: 18px 0; padding: 20px 22px; }
 .issues h2 { margin-bottom: 8px; }

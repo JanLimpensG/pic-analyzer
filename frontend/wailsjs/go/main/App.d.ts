@@ -4,4 +4,6 @@ import {analysis} from '../models';
 
 export function AnalyzeFolder(arg1:string):Promise<analysis.Result>;
 
+export function ApplyFilter(arg1:string,arg2:string,arg3:string):Promise<analysis.FilteredView>;
+
 export function SelectFolder():Promise<string>;

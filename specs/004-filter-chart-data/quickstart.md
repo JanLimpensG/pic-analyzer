@@ -1,8 +1,30 @@
 # Quickstart: Validate Chart Filtering
 
-This is a future validation guide, not evidence that the feature is already implemented.
 See [spec.md](./spec.md), [data-model.md](./data-model.md), and the
 [desktop interface contract](./contracts/desktop-interface.md).
+
+## Validation results (2026-12-25)
+
+- The offline Go suite and frontend production build passed. The existing frontend
+  large-bundle warning remains. One Go run overlapped the frontend build while Vite cleared
+  `frontend/dist` and failed to embed it; the Go suite passed after the build finished.
+- Go tests passed with `desktop,production,wv2runtime.error` build tags. Wails generated the
+  bindings and built a separate temporary executable offline; it was not launched and was
+  removed without replacing the existing packaged executable.
+- A loopback-only browser with synthetic Wails responses passed checks for all nine charts,
+  an actual pie-slice click, keyboard legend activation, Unknown, independent sorting,
+  replacement against the full collection, both clear methods without a request, pending
+  controls, filter errors, cancelled/failed analysis, and successful analysis reset. The
+  automated apply/identify/clear sequence took 127 ms with synthetic local data; this is
+  not a native performance measurement.
+- The opt-in sample test passed on 42 local photos: 4 Sony ARW, 9 JPEG, 12 Olympus ORF,
+  9 Fujifilm RAF, and 8 Panasonic RW2. It checked brand-filter counts and before/after
+  path, content-hash, and modification-time snapshots. The first run exposed that the
+  sample collection had gained Sony files; the test was updated to account for the actual
+  supported formats before passing.
+- Native desktop interaction, actual offline runtime behavior, and monitored absence of
+  uploads or runtime writes were not verified. Browser mocks and photo hashes do not prove
+  those properties. The user had previously declined Computer Use.
 
 ## Prerequisites
 

@@ -20,7 +20,7 @@ Paths below are relative to the repository root.
 **Purpose**: Verify the existing project and offline validation prerequisites without
 installing dependencies or changing the application.
 
-- [ ] T001 Verify the existing Go, frontend, Wails binding, and cached-dependency workflows in `go.mod`, `frontend/package.json`, `frontend/wailsjs/go/main/App.js`, and `specs/004-filter-chart-data/quickstart.md`; record missing prerequisites rather than downloading tools or fixtures.
+- [X] T001 Verify the existing Go, frontend, Wails binding, and cached-dependency workflows in `go.mod`, `frontend/package.json`, `frontend/wailsjs/go/main/App.js`, and `specs/004-filter-chart-data/quickstart.md`; record missing prerequisites rather than downloading tools or fixtures.
 
 ---
 
@@ -29,10 +29,10 @@ installing dependencies or changing the application.
 **Purpose**: Establish one consistent set of category identities and assignments for all
 charts before implementing filtering.
 
-- [ ] T002 Add focused classification regression tests in `internal/analysis/filter_test.go` for the existing nine-chart totals and order, exact ISO/focal/shutter boundaries, equipment-label collisions, and a known label `Unknown` distinct from missing data; verify the new expectations fail before implementation.
-- [ ] T003 Define stable category and collection result types in `internal/analysis/model.go` according to [data-model.md](./data-model.md): `CategoryRegistryEntry.chartKind`, `CategoryRegistryEntry.id`, `CategoryRegistryEntry.label`, `CategoryRegistryEntry.unknown`, and `CategoryRegistryEntry.order`.
-- [ ] T004 Refactor shared classification in `internal/analysis/equipment.go`, `internal/analysis/shooting.go`, and `internal/analysis/ranges.go` so aggregation and selection use identical identities, exact ranges, equipment normalization, Unknown behavior, display labels, counts, and ordering without parsing labels.
-- [ ] T005 Build the per-collection registry, assignments, and full distributions from classified observations in `internal/analysis/collection.go` and `internal/analysis/model.go`, implementing [data-model.md](./data-model.md) `InspectedCollection.observations`, `InspectedCollection.registry`, `InspectedCollection.assignments`, `InspectedCollection.fullDistributions`, and `InspectedCollection.issues`; retain full-collection label disambiguation across subsets.
+- [X] T002 Add focused classification regression tests in `internal/analysis/filter_test.go` for the existing nine-chart totals and order, exact ISO/focal/shutter boundaries, equipment-label collisions, and a known label `Unknown` distinct from missing data; verify the new expectations fail before implementation.
+- [X] T003 Define stable category and collection result types in `internal/analysis/model.go` according to [data-model.md](./data-model.md): `CategoryRegistryEntry.chartKind`, `CategoryRegistryEntry.id`, `CategoryRegistryEntry.label`, `CategoryRegistryEntry.unknown`, and `CategoryRegistryEntry.order`.
+- [X] T004 Refactor shared classification in `internal/analysis/equipment.go`, `internal/analysis/shooting.go`, and `internal/analysis/ranges.go` so aggregation and selection use identical identities, exact ranges, equipment normalization, Unknown behavior, display labels, counts, and ordering without parsing labels.
+- [X] T005 Build the per-collection registry, assignments, and full distributions from classified observations in `internal/analysis/collection.go` and `internal/analysis/model.go`, implementing [data-model.md](./data-model.md) `InspectedCollection.observations`, `InspectedCollection.registry`, `InspectedCollection.assignments`, `InspectedCollection.fullDistributions`, and `InspectedCollection.issues`; retain full-collection label disambiguation across subsets.
 
 **Checkpoint**: Existing unfiltered results remain correct and category identities are
 stable across the entire collection.
@@ -50,17 +50,17 @@ matching/total counts with the known subset.
 
 ### Tests for User Story 1
 
-- [ ] T006 [US1] Add focused Wails-facing filter and error tests in `app_test.go` for nine-chart subset results, positive/zero Unknown, source-chart preservation, invalid categories, and atomic failure; verify the new expectations fail before implementation.
+- [X] T006 [US1] Add focused Wails-facing filter and error tests in `app_test.go` for nine-chart subset results, positive/zero Unknown, source-chart preservation, invalid categories, and atomic failure; verify the new expectations fail before implementation.
 
 ### Implementation for User Story 1
 
-- [ ] T007 [US1] Implement subset selection and distribution calculation in `internal/analysis/filter.go` using the full registry and assignments; implement [data-model.md](./data-model.md) `ActiveFilter.collectionRevision`, `ActiveFilter.chartKind`, `ActiveFilter.categoryId`, `FilteredView.filter`, `FilteredView.matchingCount`, `FilteredView.totalCount`, and `FilteredView.distributions`, returning explicit errors for invalid inputs.
-- [ ] T008 [P] [US1] Retain and publish only a successfully analyzed collection, assign its revision, and expose a synchronized revision-validated Wails filter operation in `app.go`; implement [data-model.md](./data-model.md) `InspectedCollection.revision` and `ActiveFilter.collectionRevision`, and the response in `specs/004-filter-chart-data/contracts/desktop-interface.md`, without invoking a metadata reader during filtering.
-- [ ] T009 [P] [US1] Make selection in `frontend/src/components/DistributionChart.jsx` controlled by stable category IDs and a parent callback, including distinct known/Unknown identities, pointer and keyboard activation, disabled-pending behavior, hover previews, source highlighting, and unchanged independent table sorting.
-- [ ] T010 [P] [US1] Add accessible filter-status and pending-control styling in `frontend/src/App.css` consistent with the existing dashboard.
-- [ ] T011 [US1] Update or regenerate the affected Wails bindings in `frontend/wailsjs/go/main/App.js`, `frontend/wailsjs/go/main/App.d.ts`, and `frontend/wailsjs/go/models.ts` to match the verified Go filter and category contracts without adding dependencies.
-- [ ] T012 [US1] Pass controlled selection, callback, and pending state through `frontend/src/components/ShootingCharts.jsx` to each shooting chart.
-- [ ] T013 [US1] Connect the filter operation and all nine controlled charts in `frontend/src/App.jsx`; atomically show the returned charts, active chart/category, and matching/total counts, preserve full source distribution and issues, and surface errors while keeping the previous view and disabling conflicting actions during requests.
+- [X] T007 [US1] Implement subset selection and distribution calculation in `internal/analysis/filter.go` using the full registry and assignments; implement [data-model.md](./data-model.md) `ActiveFilter.collectionRevision`, `ActiveFilter.chartKind`, `ActiveFilter.categoryId`, `FilteredView.filter`, `FilteredView.matchingCount`, `FilteredView.totalCount`, and `FilteredView.distributions`, returning explicit errors for invalid inputs.
+- [X] T008 [P] [US1] Retain and publish only a successfully analyzed collection, assign its revision, and expose a synchronized revision-validated Wails filter operation in `app.go`; implement [data-model.md](./data-model.md) `InspectedCollection.revision` and `ActiveFilter.collectionRevision`, and the response in `specs/004-filter-chart-data/contracts/desktop-interface.md`, without invoking a metadata reader during filtering.
+- [X] T009 [P] [US1] Make selection in `frontend/src/components/DistributionChart.jsx` controlled by stable category IDs and a parent callback, including distinct known/Unknown identities, pointer and keyboard activation, disabled-pending behavior, hover previews, source highlighting, and unchanged independent table sorting.
+- [X] T010 [P] [US1] Add accessible filter-status and pending-control styling in `frontend/src/App.css` consistent with the existing dashboard.
+- [X] T011 [US1] Update or regenerate the affected Wails bindings in `frontend/wailsjs/go/main/App.js`, `frontend/wailsjs/go/main/App.d.ts`, and `frontend/wailsjs/go/models.ts` to match the verified Go filter and category contracts without adding dependencies.
+- [X] T012 [US1] Pass controlled selection, callback, and pending state through `frontend/src/components/ShootingCharts.jsx` to each shooting chart.
+- [X] T013 [US1] Connect the filter operation and all nine controlled charts in `frontend/src/App.jsx`; atomically show the returned charts, active chart/category, and matching/total counts, preserve full source distribution and issues, and surface errors while keeping the previous view and disabling conflicting actions during requests.
 
 **Checkpoint**: User Story 1 is usable independently with a known collection and focused
 checks; filter changes do not reread image files.
@@ -77,12 +77,12 @@ then verify successful new analysis resets the filter while cancellation and fai
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Extend `app_test.go` with focused collection-revision, successful/failed replacement, stale-request, full-collection replacement, and metadata-reader-spy checks demonstrating filter requests perform no additional photo reads; verify the new expectations before completing the story.
-- [ ] T015 [P] [US2] Update `README.md` to explain single-category filtering, source versus subset charts, replacement and clear controls, matching counts, no photo rereads for filter changes, and the existing runtime-wide offline limitation.
+- [X] T014 [P] [US2] Extend `app_test.go` with focused collection-revision, successful/failed replacement, stale-request, full-collection replacement, and metadata-reader-spy checks demonstrating filter requests perform no additional photo reads; verify the new expectations before completing the story.
+- [X] T015 [P] [US2] Update `README.md` to explain single-category filtering, source versus subset charts, replacement and clear controls, matching counts, no photo rereads for filter changes, and the existing runtime-wide offline limitation.
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] Complete replacement, same-category toggle, accessible clear control, full-result restoration, success reset, cancellation/failure preservation, and stale-response protection in `frontend/src/App.jsx`; keep per-chart sorting and the committed view unchanged until each request succeeds.
+- [X] T016 [US2] Complete replacement, same-category toggle, accessible clear control, full-result restoration, success reset, cancellation/failure preservation, and stale-response protection in `frontend/src/App.jsx`; keep per-chart sorting and the committed view unchanged until each request succeeds.
 
 **Checkpoint**: Both stories work together; selecting a second category is evaluated against
 the complete collection rather than intersecting with the prior subset.
@@ -93,9 +93,9 @@ the complete collection rather than intersecting with the prior subset.
 
 **Purpose**: Validate correctness, read-only behavior, and the described user experience.
 
-- [ ] T017 Run the offline Go suite and frontend build from `specs/004-filter-chart-data/quickstart.md`; record commands, outcomes, and any pre-existing warnings or missing prerequisites in that file.
-- [ ] T018 Exercise the synthetic pointer/keyboard walkthrough, all nine chart selections, replacement, clear without another analysis or filter request, sorted tables, pending/error behavior, and the 30-second apply/identify/clear target from `specs/004-filter-chart-data/quickstart.md`; record observed results there without claiming native behavior from browser-only checks.
-- [ ] T019 Where a suitable local desktop and monitoring are available, perform the native/offline and read-only walkthrough with authorized `G:\test-pics` as described in `specs/004-filter-chart-data/quickstart.md`; record actual results or explicitly mark unperformed native, network, and runtime-write checks unverified. Photo hashes alone do not prove absence of uploads.
+- [X] T017 Run the offline Go suite and frontend build from `specs/004-filter-chart-data/quickstart.md`; record commands, outcomes, and any pre-existing warnings or missing prerequisites in that file.
+- [X] T018 Exercise the synthetic pointer/keyboard walkthrough, all nine chart selections, replacement, clear without another analysis or filter request, sorted tables, pending/error behavior, and the 30-second apply/identify/clear target from `specs/004-filter-chart-data/quickstart.md`; record observed results there without claiming native behavior from browser-only checks.
+- [X] T019 Where a suitable local desktop and monitoring are available, perform the native/offline and read-only walkthrough with authorized `G:\test-pics` as described in `specs/004-filter-chart-data/quickstart.md`; record actual results or explicitly mark unperformed native, network, and runtime-write checks unverified. Photo hashes alone do not prove absence of uploads.
 
 ---
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AnalyzeFolder, SelectFolder } from '../wailsjs/go/main/App';
+import { AnalyzeFolder, ApplyFilter, SelectFolder } from '../wailsjs/go/main/App';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 import AnalysisIssues from './components/AnalysisIssues';
 import DistributionChart from './components/DistributionChart';
@@ -13,6 +13,7 @@ const equipmentTitles = {
   camera: 'Camera',
   cameraBrand: 'Camera brand',
 };
+const chartTitles = { ...equipmentTitles, iso: 'ISO', shutterSpeed: 'Shutter speed', captureMonth: 'Capture month', format: 'File format' };
 
 /** Provides the local folder-selection and photo-statistics dashboard. */
 export default function App() {
@@ -22,6 +23,8 @@ export default function App() {
   const [activeFolder, setActiveFolder] = useState('');
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState(null);
+  const [filterBusy, setFilterBusy] = useState(false);
   const inFlight = useRef(false);
 
   /** Selects one folder and replaces the previous results only after success. */
@@ -39,6 +42,7 @@ export default function App() {
       stopProgress = EventsOn('analysis:progress', setProgress);
       const next = await AnalyzeFolder(folder);
       setResult(next);
+      setFilter(null);
       setCollectionVersion((version) => version + 1);
     } catch (failure) {
       setError(String(failure));
@@ -51,6 +55,37 @@ export default function App() {
     }
   }
 
+  /** Applies a category to the complete collection, or clears the active category. */
+  async function selectCategory(kind, categoryId) {
+    if (inFlight.current) return;
+    setError('');
+    if (filter?.chartKind === kind && filter.categoryId === categoryId) {
+      setFilter(null);
+      return;
+    }
+    inFlight.current = true;
+    setFilterBusy(true);
+    try {
+      const next = await ApplyFilter(result.revision, kind, categoryId);
+      if (next.revision !== result.revision || next.chartKind !== kind || next.categoryId !== categoryId) {
+        throw new Error('The filter response does not match the current collection.');
+      }
+      setFilter(next);
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setFilterBusy(false);
+      inFlight.current = false;
+    }
+  }
+
+  const disabled = busy || filterBusy;
+  const distributions = filter?.distributions ?? result?.distributions;
+  const source = filter && result.distributions.find((item) => item.kind === filter.chartKind);
+  const filterLabel = source && (source.unknownId === filter.categoryId
+    ? 'Unknown'
+    : source.categories.find((category) => category.id === filter.categoryId)?.label);
+
   return (
     <main className="app-shell">
       <header className="header">
@@ -59,7 +94,7 @@ export default function App() {
           <h1>Pic Analyzer</h1>
           <p className="muted">Discover the patterns behind your photos.</p>
         </div>
-        <button type="button" onClick={chooseFolder} disabled={busy}>
+        <button type="button" onClick={chooseFolder} disabled={disabled}>
           {busy ? 'Working…' : 'Choose folder'}
         </button>
       </header>
@@ -83,15 +118,23 @@ export default function App() {
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
+      {filter && (
+        <div className="notice filter-status">
+          <p role="status">Filtered by {chartTitles[filter.chartKind]}: {filterLabel} · {filter.matchingCount} of {filter.totalCount} images</p>
+          <button type="button" disabled={disabled} onClick={() => { setError(''); setFilter(null); }}>Clear filter</button>
+        </div>
+      )}
       {!result && !busy && <section className="empty"><h2>See how you shoot</h2><p>Select a folder to explore your camera, lens, aperture, and focal length.</p></section>}
       {result && result.inspectedCount === 0 && <section className="empty"><h2>No inspectable images</h2><p>No supported photos were found in this folder.</p></section>}
       {result && <AnalysisIssues issues={result.issues} />}
       {result && result.inspectedCount > 0 && (
         <div className="chart-grid" key={collectionVersion}>
-          {result.distributions.filter((item) => equipmentTitles[item.kind]).map((item) => (
-            <DistributionChart key={item.kind} title={equipmentTitles[item.kind]} distribution={item} />
+          {distributions.filter((item) => equipmentTitles[item.kind]).map((item) => (
+            <DistributionChart key={item.kind} title={equipmentTitles[item.kind]} distribution={item}
+              selectedId={filter?.chartKind === item.kind ? filter.categoryId : null}
+              onSelect={selectCategory} disabled={disabled} />
           ))}
-          <ShootingCharts distributions={result.distributions} />
+          <ShootingCharts distributions={distributions} filter={filter} onSelect={selectCategory} disabled={disabled} />
         </div>
       )}
     </main>

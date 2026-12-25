@@ -4,20 +4,16 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 const colors = ['#397f78', '#cf8c53', '#617fa5', '#b95e6a', '#8a79a8', '#9d9c4a', '#4d9dab', '#b17f93'];
 
 /** Displays an interactive distribution and an accessible count and percentage table. */
-export default function DistributionChart({ title, distribution }) {
-  const { categories, denominator, unknownCount } = distribution;
-  const [pinned, setPinned] = useState(null);
+export default function DistributionChart({ title, distribution, selectedId, onSelect, disabled }) {
+  const { categories, denominator, unknownCount, unknownId } = distribution;
   const [hovered, setHovered] = useState(null);
   const [sort, setSort] = useState({ column: 'percentage', direction: 'descending' });
   const unknownPercentage = denominator ? unknownCount * 100 / denominator : 0;
-  const slices = categories.filter((category) => category.count > 0).map((category) => ({
-    ...category,
-    id: `known:${category.label}`,
-  }));
+  const slices = categories.filter((category) => category.count > 0);
   if (unknownCount > 0) {
-    slices.push({ id: 'unknown', label: 'Unknown', count: unknownCount, percentage: unknownPercentage });
+    slices.push({ id: unknownId, label: 'Unknown', count: unknownCount, percentage: unknownPercentage });
   }
-  const active = pinned ?? hovered;
+  const active = selectedId ?? hovered;
   const activeSlice = slices.find((slice) => slice.id === active);
   const rows = [...slices].sort((a, b) => {
     const comparison = sort.column === 'label'
@@ -26,11 +22,6 @@ export default function DistributionChart({ title, distribution }) {
     return (sort.direction === 'ascending' ? comparison : -comparison) ||
       a.label.localeCompare(b.label);
   });
-
-  /** Toggles a persistent selection without changing the underlying distribution. */
-  function toggle(id) {
-    setPinned((current) => current === id ? null : id);
-  }
 
   /** Changes this chart's table order without altering its pie or selection. */
   function sortBy(column) {
@@ -50,7 +41,7 @@ export default function DistributionChart({ title, distribution }) {
       )}
       {slices.length > 0 && (
         <div className="pie-layout">
-          <div className="pie-visual" aria-hidden="true">
+          <div className="pie-visual" aria-hidden="true" aria-disabled={disabled}>
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie
@@ -61,7 +52,7 @@ export default function DistributionChart({ title, distribution }) {
                   isAnimationActive={false}
                   onMouseEnter={(_, index) => setHovered(slices[index].id)}
                   onMouseLeave={() => setHovered(null)}
-                  onClick={(_, index) => toggle(slices[index].id)}
+                  onClick={(_, index) => { if (!disabled) onSelect(distribution.kind, slices[index].id); }}
                 >
                   {slices.map((slice, index) => (
                     <Cell
@@ -83,10 +74,11 @@ export default function DistributionChart({ title, distribution }) {
                   type="button"
                   className="legend-button"
                   aria-label={`${slice.label}: ${slice.count} images (${slice.percentage.toFixed(1)}%)`}
-                  aria-pressed={pinned === slice.id}
+                  aria-pressed={selectedId === slice.id}
+                  disabled={disabled}
                   onFocus={() => setHovered(slice.id)}
                   onBlur={() => setHovered(null)}
-                  onClick={() => toggle(slice.id)}
+                  onClick={() => onSelect(distribution.kind, slice.id)}
                 >
                   <span className="legend-swatch" style={{ backgroundColor: colors[index % colors.length] }} aria-hidden="true" />
                   <span className="legend-label">{slice.label}</span>
