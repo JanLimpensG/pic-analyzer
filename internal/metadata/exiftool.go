@@ -71,7 +71,8 @@ func (r *Reader) Read(ctx context.Context, path, format string) (Observation, er
 	return results[0].Observation, results[0].Err
 }
 
-// ReadBatch reads several images in one process, preserving per-image errors.
+// ReadBatch reads images using read-only metadata and grouped-rating processes.
+// Image-specific errors from the initial metadata pass are preserved.
 func (r *Reader) ReadBatch(ctx context.Context, requests []Request) ([]ReadResult, error) {
 	if len(requests) == 0 {
 		return []ReadResult{}, nil
@@ -116,7 +117,144 @@ func (r *Reader) ReadBatch(ctx context.Context, requests []Request) ([]ReadResul
 			return nil, fmt.Errorf("run ExifTool: %w: %s", runErr, strings.TrimSpace(stderr.String()))
 		}
 	}
+	var readable []Request
+	var indexes []int
+	for i, result := range results {
+		if result.Err == nil {
+			readable = append(readable, requests[i])
+			indexes = append(indexes, i)
+		}
+	}
+	if len(readable) > 0 {
+		ratings, err := r.readRatings(ctx, readable)
+		if err != nil {
+			return nil, err
+		}
+		for i, rating := range ratings {
+			results[indexes[i]].Observation.Rating = rating
+		}
+	}
 	return results, nil
+}
+
+// readRatings preserves rating group and duplicate identities without changing other tag precedence.
+func (r *Reader) readRatings(ctx context.Context, requests []Request) ([]Rating, error) {
+	paths := make([]string, len(requests))
+	for i, request := range requests {
+		paths[i] = request.Path
+	}
+	cmd := exec.CommandContext(ctx, r.executable, ratingReadArguments()...)
+	hideConsole(cmd)
+	cmd.Stdin = strings.NewReader(strings.Join(paths, "\n") + "\n")
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, fmt.Errorf("read ratings with ExifTool: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	var records []map[string]json.RawMessage
+	if err := json.Unmarshal(stdout.Bytes(), &records); err != nil {
+		return nil, fmt.Errorf("decode rating metadata: %w", err)
+	}
+	byPath := make(map[string]Rating, len(records))
+	for _, record := range records {
+		path := textValue(record["SourceFile"])
+		if path == "" {
+			return nil, errors.New("rating metadata record is missing its source path")
+		}
+		key := strings.ToLower(filepath.Clean(path))
+		if _, exists := byPath[key]; exists {
+			return nil, errors.New("duplicate rating metadata record")
+		}
+		for name, raw := range record {
+			if strings.HasSuffix(name, ":Error") || name == "Error" {
+				return nil, fmt.Errorf("read rating metadata: %s", textValue(raw))
+			}
+		}
+		byPath[key] = decodeRating(record)
+	}
+	ratings := make([]Rating, len(requests))
+	for i, request := range requests {
+		rating, found := byPath[strings.ToLower(filepath.Clean(request.Path))]
+		if !found {
+			return nil, fmt.Errorf("rating metadata record missing for %s", request.Path)
+		}
+		ratings[i] = rating
+	}
+	return ratings, nil
+}
+
+// ratingReadArguments requests all embedded rating copies with read-only options.
+func ratingReadArguments() []string {
+	return []string{
+		"-config", "", "-json", "-n", "-l", "-a", "-G1:4", "-api", "SaveBin=1",
+		"-charset", "filename=UTF8", "-Rating", "-Warning", "-Error", "-@", "-",
+	}
+}
+
+// decodeRating resolves duplicate embedded ratings, giving XMP precedence over camera tags.
+func decodeRating(record map[string]json.RawMessage) Rating {
+	var xmp, other []json.RawMessage
+	unverified := false
+	for name, value := range record {
+		if strings.HasSuffix(name, ":Warning") || name == "Warning" {
+			warning := strings.ToLower(textValue(value))
+			if strings.Contains(warning, "rating") ||
+				(strings.Contains(warning, "xmp") &&
+					(strings.Contains(warning, "error") || strings.Contains(warning, "invalid") ||
+						strings.Contains(warning, "malformed") || strings.Contains(warning, "truncated"))) {
+				return Rating{State: RatingInvalid}
+			}
+		}
+		parts := strings.Split(name, ":")
+		if len(parts) < 2 || parts[len(parts)-1] != "Rating" {
+			continue
+		}
+		switch parts[0] {
+		case "XMP-xmp":
+			xmp = append(xmp, value)
+		case "Sony", "FujiFilm":
+			other = append(other, value)
+		case "IFD0":
+			// The user has chosen to ignore Windows/EXIF rating tags for now.
+		default:
+			if !strings.HasPrefix(parts[0], "Nikon") {
+				unverified = true
+			}
+		}
+	}
+	values := xmp
+	if len(values) == 0 {
+		if unverified {
+			return Rating{State: RatingInvalid}
+		}
+		values = other
+	}
+	if len(values) == 0 {
+		return Rating{State: RatingUnrated}
+	}
+	stars := -1
+	for _, value := range values {
+		value = metadataValue(value)
+		var number float64
+		if len(value) == 0 || bytes.Equal(value, []byte("null")) {
+			return Rating{State: RatingInvalid}
+		}
+		if err := json.Unmarshal(value, &number); err != nil ||
+			number < 0 || number > 5 || math.Trunc(number) != number {
+			return Rating{State: RatingInvalid}
+		}
+		if stars >= 0 && stars != int(number) {
+			return Rating{State: RatingInvalid}
+		}
+		stars = int(number)
+	}
+	if stars == 0 {
+		return Rating{State: RatingUnrated}
+	}
+	return Rating{State: RatingRated, Stars: stars}
 }
 
 // readArguments constructs a read-only command with automatic configuration disabled.

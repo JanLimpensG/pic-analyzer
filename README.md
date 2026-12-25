@@ -43,16 +43,24 @@ While finding images, the app shows an activity message. It then displays progre
 files are checked in batches, including files subsequently reported as skipped or unreadable.
 On Windows, ExifTool runs without opening console windows.
 
+The photo rating control defaults to **No rating**. Select a star to match that exact rating;
+select it again to return to No rating, or choose **Any** to include all inspected photos.
+Stars and mode buttons also work with the keyboard. Embedded XMP ratings take precedence
+over Fujifilm and Sony camera ratings. Nikon camera-specific and Windows/EXIF rating tags
+are ignored for now; images with only those tags count as unrated. Other unsupported,
+malformed or unreadable ratings are reported separately and included only in Any.
+
 Hover a slice or focus a legend entry for details. Click a slice or activate a legend entry
-to filter the other charts to photos in that category. The selected chart continues to show
-the whole collection, and the filter status shows the matching and total image counts. Select
-another category to replace the filter, or select it again or use Clear filter to restore
-all photos. Filter changes use the analyzed metadata without rereading the photos.
+to filter the other charts to photos in that category as well as the selected rating. The
+selected chart shows the rating-matched photos before the chart filter; other charts show
+the intersection. The status shows matching and total image counts. Select another category
+to replace the chart filter, or select it again or use Clear chart filter to remove it without
+changing the rating. Filter changes use analyzed metadata without rereading the photos.
 
 Counts and percentages appear in the table below each chart and in the details. Click or
 keyboard-activate a table heading to sort it; tables start with the largest percentage first.
 Unknown appears only when that chart has unknown values. Skipped or unreadable files are
-reported separately.
+reported separately from inspected files with unusable ratings.
 
 Range labels use whole-number ISO values, focal lengths, and shutter-speed denominators for readability.
 Actual measurements are grouped using the original boundaries, so fractional values just

@@ -16,7 +16,7 @@ focused on the specification's scenarios and the constitution's correctness requ
 
 **Purpose**: Establish evidence for interpreting embedded ratings without downloads.
 
-- [ ] T001 Verify the rating group and numeric semantics for each planned embedded source using bundled local documentation or known fixtures; record verified mappings and remaining limitations in `specs/005-filter-photo-ratings/research.md`, and classify unverified values conservatively as specified there.
+- [X] T001 Verify the rating group and numeric semantics for each planned embedded source using bundled local documentation or known fixtures; record verified mappings and remaining limitations in `specs/005-filter-photo-ratings/research.md`, and classify unverified values conservatively as specified there.
 
 ---
 
@@ -27,15 +27,15 @@ calculation required by every story.
 
 ### Focused tests
 
-- [ ] T002 [P] Add focused failing grouped ExifTool decoding and read-only-argument tests in `internal/metadata/exiftool_test.go` for missing, zero, 1-5, invalid/rejected values, duplicate keys, source precedence, conflicts and detectable read errors, consistent with verified sources in `specs/005-filter-photo-ratings/research.md`.
-- [ ] T003 [P] Add focused failing collection-view tests in `internal/analysis/filter_test.go` for rating modes, invalid selection shapes, stable full-collection identities, intersection counts, source versus combined denominators, Unknown and zero subsets.
+- [X] T002 [P] Add focused failing grouped ExifTool decoding and read-only-argument tests in `internal/metadata/exiftool_test.go` for missing, zero, 1-5, invalid/rejected values, duplicate keys, source precedence, conflicts and detectable read errors, consistent with verified sources in `specs/005-filter-photo-ratings/research.md`.
+- [X] T003 [P] Add focused failing collection-view tests in `internal/analysis/filter_test.go` for rating modes, invalid selection shapes, stable full-collection identities, intersection counts, source versus combined denominators, Unknown and zero subsets.
 
 ### Implementation
 
-- [ ] T004 Implement the observation rating representation in `internal/metadata/observation.go`, enforcing [data-model.md](./data-model.md) `Inspected image.State` and `Inspected image.Value` together.
-- [ ] T005 Extend read-only batch extraction and decoding in `internal/metadata/exiftool.go` to preserve grouped duplicate rating identities, apply verified source precedence and invalid/unreadable handling, retain existing metadata precedence, and surface process or record failures.
-- [ ] T006 Define validated request and snapshot types in `internal/analysis/model.go`, implementing [data-model.md](./data-model.md) `RatingSelection.mode`, `RatingSelection.stars`, `chart selection.kind` and `chart selection.categoryId`, and keeping invalid-rating counts separate from skipped-file issues.
-- [ ] T007 Extend retained collection and filtering in `internal/analysis/collection.go` and `internal/analysis/filter.go` to calculate rating baselines and optional chart intersections from retained observations, implementing [data-model.md](./data-model.md) `Derived snapshot.rating-baseline count`, `Derived snapshot.combined count` and `Derived snapshot.distributions`; keep full-collection identities and labels stable, allow a valid identity with zero current matches, and return safe empty distributions.
+- [X] T004 Implement the observation rating representation in `internal/metadata/observation.go`, enforcing [data-model.md](./data-model.md) `Inspected image.State` and `Inspected image.Value` together.
+- [X] T005 Extend read-only batch extraction and decoding in `internal/metadata/exiftool.go` to preserve grouped duplicate rating identities, apply verified source precedence and invalid/unreadable handling, retain existing metadata precedence, and surface process or record failures.
+- [X] T006 Define validated request and snapshot types in `internal/analysis/model.go`, implementing [data-model.md](./data-model.md) `RatingSelection.mode`, `RatingSelection.stars`, `chart selection.kind` and `chart selection.categoryId`, and keeping invalid-rating counts separate from skipped-file issues.
+- [X] T007 Extend retained collection and filtering in `internal/analysis/collection.go` and `internal/analysis/filter.go` to calculate rating baselines and optional chart intersections from retained observations, implementing [data-model.md](./data-model.md) `Derived snapshot.rating-baseline count`, `Derived snapshot.combined count` and `Derived snapshot.distributions`; keep full-collection identities and labels stable, allow a valid identity with zero current matches, and return safe empty distributions.
 
 **Checkpoint**: Metadata extraction and view calculation support all specified modes
 without photo rereads; the existing desktop remains intact until integration.
@@ -53,15 +53,15 @@ two, then zero filled stars and corresponding exact or unrated results.
 
 ### Focused tests
 
-- [ ] T008 [P] [US1] Add focused failing binding tests in `app_test.go` for initial No rating, revision validation, exact-rating requests, consistent snapshots, surfaced errors and no metadata reads during filtering.
+- [X] T008 [P] [US1] Add focused failing binding tests in `app_test.go` for initial No rating, revision validation, exact-rating requests, consistent snapshots, surfaced errors and no metadata reads during filtering.
 
 ### Implementation
 
-- [ ] T009 [US1] Update `app.go` to compute the default No rating view before publishing a successful collection and expose a revision-checked atomic filter operation; preserve the previous collection on cancellation or failure and keep existing chart filtering operational.
-- [ ] T010 [US1] Regenerate affected Wails bindings in `frontend/wailsjs/go/main/App.js` and `frontend/wailsjs/go/main/App.d.ts` and update generated model bindings if required by the contract.
-- [ ] T011 [P] [US1] Implement five named, keyboard-operable stars with exact-selection and selected-star-to-No-rating behavior in `frontend/src/components/RatingFilter.jsx`; expose selected state without relying on color.
-- [ ] T012 [P] [US1] Add accessible rating-control and selection styling in `frontend/src/App.css`.
-- [ ] T013 [US1] Integrate the rating control and atomic revision-bound snapshots in `frontend/src/App.jsx`, retaining current chart interaction, showing active rating and matching/total counts, disabling competing requests, and preserving the last consistent view on errors.
+- [X] T009 [US1] Update `app.go` to compute the default No rating view before publishing a successful collection and expose a revision-checked atomic filter operation; preserve the previous collection on cancellation or failure and keep existing chart filtering operational.
+- [X] T010 [US1] Regenerate affected Wails bindings in `frontend/wailsjs/go/main/App.js` and `frontend/wailsjs/go/main/App.d.ts` and update generated model bindings if required by the contract.
+- [X] T011 [P] [US1] Implement five named, keyboard-operable stars with exact-selection and selected-star-to-No-rating behavior in `frontend/src/components/RatingFilter.jsx`; expose selected state without relying on color.
+- [X] T012 [P] [US1] Add accessible rating-control and selection styling in `frontend/src/App.css`.
+- [X] T013 [US1] Integrate the rating control and atomic revision-bound snapshots in `frontend/src/App.jsx`, retaining current chart interaction, showing active rating and matching/total counts, disabling competing requests, and preserving the last consistent view on errors.
 
 **Checkpoint**: US1 is usable independently; existing chart filtering is not silently
 discarded while the rating-aware interface is integrated.
@@ -79,12 +79,12 @@ confirm the explicit empty state and usable controls.
 
 ### Focused tests
 
-- [ ] T014 [US2] Extend focused tests in `internal/analysis/filter_test.go` and `app_test.go` for Any versus No rating, invalid-rating counts distinct from skipped issues, and empty rating-only snapshots.
+- [X] T014 [US2] Extend focused tests in `internal/analysis/filter_test.go` and `app_test.go` for Any versus No rating, invalid-rating counts distinct from skipped issues, and empty rating-only snapshots.
 
 ### Implementation
 
-- [ ] T015 [P] [US2] Add distinct, visibly and accessibly selected Any and No rating choices to `frontend/src/components/RatingFilter.jsx`, with both modes displaying zero filled stars.
-- [ ] T016 [US2] Display invalid-rating counts separately from skipped-file issues and show a usable no-matching-photos state in `frontend/src/App.jsx` and `frontend/src/App.css`, preserving the existing `frontend/src/components/AnalysisIssues.jsx` semantics.
+- [X] T015 [P] [US2] Add distinct, visibly and accessibly selected Any and No rating choices to `frontend/src/components/RatingFilter.jsx`, with both modes displaying zero filled stars.
+- [X] T016 [US2] Display invalid-rating counts separately from skipped-file issues and show a usable no-matching-photos state in `frontend/src/App.jsx` and `frontend/src/App.css`, preserving the existing `frontend/src/components/AnalysisIssues.jsx` semantics.
 
 **Checkpoint**: Any, No rating and exact-star modes remain distinguishable and work for
 empty and invalid-rating collections.
@@ -102,14 +102,14 @@ Change the rating to yield zero matches and confirm the chart filter remains cle
 
 ### Focused tests
 
-- [ ] T017 [P] [US3] Extend `internal/analysis/filter_mixed_test.go` with focused rating/chart intersection, empty selected category, source-baseline denominator, Unknown and stable-label cases.
-- [ ] T018 [P] [US3] Extend `app_test.go` with focused successful, cancelled, failed and stale collection/filter cases, verifying both criteria and the previous view survive unsuccessful updates.
+- [X] T017 [P] [US3] Extend `internal/analysis/filter_mixed_test.go` with focused rating/chart intersection, empty selected category, source-baseline denominator, Unknown and stable-label cases.
+- [X] T018 [P] [US3] Extend `app_test.go` with focused successful, cancelled, failed and stale collection/filter cases, verifying both criteria and the previous view survive unsuccessful updates.
 
 ### Implementation
 
-- [ ] T019 [US3] Complete independent chart-selection and rating transitions in `frontend/src/App.jsx`, retaining the selected chart identity and label when absent from the source distribution and clearing either criterion without clearing the other.
-- [ ] T020 [P] [US3] Adapt `frontend/src/components/DistributionChart.jsx` and `frontend/src/components/ShootingCharts.jsx` to use the rating-only source and combined distributions, preserve chart keyboard interaction and table sorting, and avoid misleading empty-subset pies.
-- [ ] T021 [US3] Verify and complete lifecycle integration in `app.go` and `frontend/src/App.jsx`: successful new analysis resets both criteria and table sorting; cancellation, failure, stale results and pending actions preserve the committed view.
+- [X] T019 [US3] Complete independent chart-selection and rating transitions in `frontend/src/App.jsx`, retaining the selected chart identity and label when absent from the source distribution and clearing either criterion without clearing the other.
+- [X] T020 [P] [US3] Adapt `frontend/src/components/DistributionChart.jsx` and `frontend/src/components/ShootingCharts.jsx` to use the rating-only source and combined distributions, preserve chart keyboard interaction and table sorting, and avoid misleading empty-subset pies.
+- [X] T021 [US3] Verify and complete lifecycle integration in `app.go` and `frontend/src/App.jsx`: successful new analysis resets both criteria and table sorting; cancellation, failure, stale results and pending actions preserve the committed view.
 
 **Checkpoint**: Both filters compose in either order; zero matches remain understandable
 and independently recoverable.
@@ -118,9 +118,9 @@ and independently recoverable.
 
 ## Phase 6: Polish and Cross-Cutting Validation
 
-- [ ] T022 [P] Document rating-source limitations, exact/Any/No rating controls and combined chart behavior in `README.md`; document changed code interfaces and important failure modes in the affected Go and React files.
-- [ ] T023 Run the focused offline Go tests and frontend build from `specs/005-filter-photo-ratings/quickstart.md`, fixing regressions in the touched implementation files without adding dependencies.
-- [ ] T024 Run the synthetic pointer/keyboard walkthrough, including the 30-second flow, and locally compare photo paths, contents and embedded metadata before and after analysis as required by `specs/005-filter-photo-ratings/spec.md`; record actual results and explicitly unverified native, network and nonzero-source behavior in `specs/005-filter-photo-ratings/quickstart.md`.
+- [X] T022 [P] Document rating-source limitations, exact/Any/No rating controls and combined chart behavior in `README.md`; document changed code interfaces and important failure modes in the affected Go and React files.
+- [X] T023 Run the focused offline Go tests and frontend build from `specs/005-filter-photo-ratings/quickstart.md`, fixing regressions in the touched implementation files without adding dependencies.
+- [X] T024 Run the synthetic pointer/keyboard walkthrough, including the 30-second flow, and locally compare photo paths, contents and embedded metadata before and after analysis as required by `specs/005-filter-photo-ratings/spec.md`; record actual results and explicitly unverified native, network and nonzero-source behavior in `specs/005-filter-photo-ratings/quickstart.md`.
 
 ---
 

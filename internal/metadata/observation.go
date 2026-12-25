@@ -1,6 +1,24 @@
 // Package metadata reads photographic metadata without changing image files.
 package metadata
 
+// RatingState distinguishes a known rating from absent or unusable metadata.
+type RatingState string
+
+const (
+	// RatingUnrated is the zero value and means missing or verified zero metadata.
+	RatingUnrated RatingState = ""
+	// RatingRated means Stars contains a verified whole-star rating.
+	RatingRated RatingState = "rated"
+	// RatingInvalid means a rating was present but could not be interpreted reliably.
+	RatingInvalid RatingState = "invalid"
+)
+
+// Rating records either one through five stars, an unrated image, or invalid metadata.
+type Rating struct {
+	State RatingState
+	Stars int
+}
+
 // Observation represents one readable image. Nil numeric values and an
 // empty capture month indicate missing or unusable metadata.
 type Observation struct {
@@ -15,4 +33,5 @@ type Observation struct {
 	ISO              *float64 // Recorded ISO sensitivity.
 	ShutterSpeed     *float64 // Recorded exposure time in seconds.
 	CaptureMonth     string   // Recorded calendar month in YYYY-MM form.
+	Rating           Rating   // Embedded rating state and, when rated, exact star count.
 }

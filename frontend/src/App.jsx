@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
-import { AnalyzeFolder, ApplyFilter, SelectFolder } from '../wailsjs/go/main/App';
+import { useEffect, useRef, useState } from 'react';
+import { AnalyzeFolder, ApplyRatingFilter, SelectFolder } from '../wailsjs/go/main/App';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 import AnalysisIssues from './components/AnalysisIssues';
 import DistributionChart from './components/DistributionChart';
 import ShootingCharts from './components/ShootingCharts';
+import RatingFilter from './components/RatingFilter';
 import './App.css';
 
 const equipmentTitles = {
@@ -23,9 +24,19 @@ export default function App() {
   const [activeFolder, setActiveFolder] = useState('');
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState(null);
+  const [view, setView] = useState(null);
   const [filterBusy, setFilterBusy] = useState(false);
   const inFlight = useRef(false);
+  const filterFocus = useRef(null);
+
+  // Disabling a pending control can move keyboard focus to the document body.
+  useEffect(() => {
+    if (!filterBusy && filterFocus.current) {
+      const target = filterFocus.current;
+      filterFocus.current = null;
+      if (target.isConnected && document.activeElement === document.body) target.focus();
+    }
+  }, [filterBusy]);
 
   /** Selects one folder and replaces the previous results only after success. */
   async function chooseFolder() {
@@ -41,8 +52,11 @@ export default function App() {
       setProgress(null);
       stopProgress = EventsOn('analysis:progress', setProgress);
       const next = await AnalyzeFolder(folder);
+      if (!next.view || next.view.revision !== next.revision) {
+        throw new Error('The initial view does not match the analyzed collection.');
+      }
       setResult(next);
-      setFilter(null);
+      setView(next.view);
       setCollectionVersion((version) => version + 1);
     } catch (failure) {
       setError(String(failure));
@@ -55,22 +69,22 @@ export default function App() {
     }
   }
 
-  /** Applies a category to the complete collection, or clears the active category. */
-  async function selectCategory(kind, categoryId) {
+  /** Commits rating, chart, and distributions together only after a successful response. */
+  async function updateFilters(rating, chart) {
     if (inFlight.current) return;
     setError('');
-    if (filter?.chartKind === kind && filter.categoryId === categoryId) {
-      setFilter(null);
-      return;
-    }
+    filterFocus.current = document.activeElement;
     inFlight.current = true;
     setFilterBusy(true);
     try {
-      const next = await ApplyFilter(result.revision, kind, categoryId);
-      if (next.revision !== result.revision || next.chartKind !== kind || next.categoryId !== categoryId) {
+      const next = await ApplyRatingFilter(result.revision, rating, chart);
+      if (next.revision !== result.revision || next.rating.mode !== rating.mode ||
+          next.rating.stars !== rating.stars ||
+          (next.chart?.kind ?? null) !== (chart?.kind ?? null) ||
+          (next.chart?.categoryId ?? null) !== (chart?.categoryId ?? null)) {
         throw new Error('The filter response does not match the current collection.');
       }
-      setFilter(next);
+      setView(next);
     } catch (failure) {
       setError(String(failure));
     } finally {
@@ -79,12 +93,19 @@ export default function App() {
     }
   }
 
+  /** Selects or clears one chart category while preserving the rating criterion. */
+  function selectCategory(kind, categoryId) {
+    const chart = view.chart?.kind === kind && view.chart.categoryId === categoryId
+      ? null : { kind, categoryId };
+    updateFilters(view.rating, chart);
+  }
+
   const disabled = busy || filterBusy;
-  const distributions = filter?.distributions ?? result?.distributions;
-  const source = filter && result.distributions.find((item) => item.kind === filter.chartKind);
-  const filterLabel = source && (source.unknownId === filter.categoryId
-    ? 'Unknown'
-    : source.categories.find((category) => category.id === filter.categoryId)?.label);
+  const distributions = view?.distributions;
+  const chart = view?.chart;
+  const ratingLabel = view?.rating.mode === 'rated'
+    ? `${view.rating.stars} ${view.rating.stars === 1 ? 'star' : 'stars'}`
+    : view?.rating.mode === 'any' ? 'Any' : 'No rating';
 
   return (
     <main className="app-shell">
@@ -118,23 +139,33 @@ export default function App() {
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      {filter && (
+      {view && (
+        <RatingFilter rating={view.rating} disabled={disabled}
+          onChange={(rating) => updateFilters(rating, view.chart)} />
+      )}
+      {view && (
         <div className="notice filter-status">
-          <p role="status">Filtered by {chartTitles[filter.chartKind]}: {filterLabel} · {filter.matchingCount} of {filter.totalCount} images</p>
-          <button type="button" disabled={disabled} onClick={() => { setError(''); setFilter(null); }}>Clear filter</button>
+          <p role="status">Rating: {ratingLabel}{chart && ` · ${chartTitles[chart.kind]}: ${chart.label}`} · {view.matchingCount} of {view.totalCount} images</p>
+          {chart && <button type="button" disabled={disabled} onClick={() => updateFilters(view.rating, null)}>Clear chart filter</button>}
         </div>
+      )}
+      {view?.invalidRatingCount > 0 && (
+        <p className="notice" role="status">{view.invalidRatingCount} inspected {view.invalidRatingCount === 1 ? 'image has' : 'images have'} an invalid or unreadable rating; included only in Any.</p>
       )}
       {!result && !busy && <section className="empty"><h2>See how you shoot</h2><p>Select a folder to explore your camera, lens, aperture, and focal length.</p></section>}
       {result && result.inspectedCount === 0 && <section className="empty"><h2>No inspectable images</h2><p>No supported photos were found in this folder.</p></section>}
       {result && <AnalysisIssues issues={result.issues} />}
+      {result && result.inspectedCount > 0 && view.matchingCount === 0 && (
+        <section className="empty" role="status"><h2>No matching photos</h2><p>Change a rating or clear the chart filter to see more images.</p></section>
+      )}
       {result && result.inspectedCount > 0 && (
         <div className="chart-grid" key={collectionVersion}>
           {distributions.filter((item) => equipmentTitles[item.kind]).map((item) => (
             <DistributionChart key={item.kind} title={equipmentTitles[item.kind]} distribution={item}
-              selectedId={filter?.chartKind === item.kind ? filter.categoryId : null}
+              selectedId={chart?.kind === item.kind ? chart.categoryId : null}
               onSelect={selectCategory} disabled={disabled} />
           ))}
-          <ShootingCharts distributions={distributions} filter={filter} onSelect={selectCategory} disabled={disabled} />
+          <ShootingCharts distributions={distributions} chart={chart} onSelect={selectCategory} disabled={disabled} />
         </div>
       )}
     </main>

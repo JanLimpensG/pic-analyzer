@@ -33,6 +33,14 @@ export default function DistributionChart({ title, distribution, selectedId, onS
     }));
   }
 
+  if (denominator === 0) {
+    return (
+      <section className="chart-card" aria-label={`${title} statistics`}>
+        <h2>{title}</h2><p className="muted">No matching photos for this statistic.</p>
+      </section>
+    );
+  }
+
   return (
     <section className="chart-card" aria-label={`${title} statistics`}>
       <h2>{title}</h2>

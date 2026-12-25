@@ -1,7 +1,27 @@
 # Quickstart: Validate Rating Filtering
 
 Use [data-model.md](./data-model.md) and the [interface contract](./contracts/desktop-interface.md)
-as the expected behavior. These are planned checks, not claims that implementation has passed.
+as the expected behavior.
+
+## Validation results (2026-12-25)
+
+- The focused offline Go tests and frontend production build passed. Vite reported its
+  existing large-bundle warning. Wails generated the bindings and built a separate
+  validation executable offline; it was not launched.
+- A loopback-only browser with synthetic Wails responses passed exact-star and keyboard
+  selection, Any and No rating, chart/rating composition in both orders, an empty
+  intersection, independent chart clearing, sorting preservation, pending controls,
+  stale and failed requests, cancellation, failed analysis and successful-analysis reset.
+  The synthetic interaction sequence took 808 ms; this is not native performance evidence.
+- The opt-in sample scan passed for 42 local photos. Before/after snapshots checked all
+  sample paths, content hashes and modification times. An unchanged full-file hash also
+  covers the embedded metadata bytes, but does not prove runtime-wide absence of writes
+  elsewhere or network traffic.
+- Fujifilm's 0-5 scale was confirmed by the user; no real nonzero camera rating was
+  independently verified. Nikon camera-specific and Windows/EXIF rating tags are ignored
+  at the user's request; embedded XMP still takes precedence.
+- Native desktop interaction, actual offline runtime behavior and monitored absence of
+  uploads or runtime writes were not verified.
 
 ## Prerequisites
 

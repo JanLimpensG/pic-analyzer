@@ -6,4 +6,6 @@ export function AnalyzeFolder(arg1:string):Promise<analysis.Result>;
 
 export function ApplyFilter(arg1:string,arg2:string,arg3:string):Promise<analysis.FilteredView>;
 
+export function ApplyRatingFilter(arg1:string,arg2:analysis.RatingSelection,arg3:analysis.ChartSelection):Promise<analysis.RatingView>;
+
 export function SelectFolder():Promise<string>;

@@ -19,6 +19,10 @@ star again returns the control to zero filled stars.
 - Zero filled stars selects unrated photos. Any shows the full collection, including rated
   and unrated photos.
 - Rating and pie-chart filters combine: a photo must match both active criteria.
+- Fujifilm camera-specific ratings use 0 for unrated and 1-5 for stars in the user's files.
+- For now, ignore Nikon camera-specific and Windows/EXIF rating tags and treat photos
+  with only those rating sources as unrated, including nonzero values. Embedded XMP
+  ratings remain authoritative when present.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -107,6 +111,8 @@ interaction in FR-004.
 - A missing rating and an explicitly recorded zero are treated as unrated; invalid or
   unreadable rating values must not be invented as a valid star rating and must be
   distinguishable from known unrated metadata.
+- Nikon camera-specific and Windows/EXIF rating tags are deliberately ignored for now;
+  without another usable rating source those photos are classified as unrated.
 - If all photos are unrated or no photos match the chosen mode, the application provides
   an informative state without dividing by zero, and rating controls remain usable.
 - Both Any and No rating show zero filled stars, but their active modes must be visibly and
@@ -131,7 +137,9 @@ interaction in FR-004.
   that star; selecting the already active star clears all five stars.
 - **FR-003**: The rating control MUST provide distinct Any and No rating choices. Any
   matches every inspected image, including images with invalid or unreadable rating metadata.
-  No rating matches images with missing or zero rating metadata. The initial default and
+  No rating matches images with missing or zero rating metadata, as well as images whose
+  only rating tags are deliberately ignored Nikon camera-specific or Windows/EXIF tags.
+  The initial default and
   clicking the already selected star MUST select No rating. Both choices show zero filled
   stars but MUST remain visibly and accessibly distinguishable.
 - **FR-004**: A rating criterion and at most one chart category MUST combine by intersection.
@@ -160,7 +168,9 @@ interaction in FR-004.
   malformed or unreadable rating metadata MUST be handled explicitly without inventing a
   star rating or silently presenting an error as a valid unrated value. Such images MUST
   remain included under Any and excluded from No rating and exact-star selections; the
-  application MUST report their count or a corresponding issue.
+  application MUST report their count or a corresponding issue. As an explicit exception,
+  ignored Nikon camera-specific and Windows/EXIF rating tags do not establish a rating;
+  in the absence of another source, their images are unrated.
 - **FR-011**: The feature MUST preserve supported image formats, accessible chart
   interactions, existing skipped-file reports, and per-chart table sorting except where
   the clarified filter interaction requires a change.

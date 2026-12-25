@@ -43,4 +43,6 @@ changes; reset only on successful new analysis.
   is nonempty, its active source chart may remain visible.
 - Display the invalid-rating count separately from skipped-file issues: those photos are
   inspected and included in Any, not skipped. Preserve existing chart keyboard behavior.
+- Explain that Nikon camera-specific and Windows/EXIF ratings are ignored; photos with
+  only those sources are counted as unrated. Embedded XMP ratings remain usable.
 - No photo rating editing, sidecar reads, uploads, or new online dependency.

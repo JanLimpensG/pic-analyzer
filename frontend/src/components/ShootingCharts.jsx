@@ -8,10 +8,10 @@ const titles = {
 };
 
 /** Renders exposure, capture-date, and format distributions. */
-export default function ShootingCharts({ distributions, filter, onSelect, disabled }) {
+export default function ShootingCharts({ distributions, chart, onSelect, disabled }) {
   return distributions.filter((item) => titles[item.kind]).map((item) => (
     <DistributionChart key={item.kind} title={titles[item.kind]} distribution={item}
-      selectedId={filter?.chartKind === item.kind ? filter.categoryId : null}
+      selectedId={chart?.kind === item.kind ? chart.categoryId : null}
       onSelect={onSelect} disabled={disabled} />
   ));
 }

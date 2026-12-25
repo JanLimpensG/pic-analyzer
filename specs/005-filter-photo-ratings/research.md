@@ -4,8 +4,9 @@
 
 **Decision**: Inspect embedded `Rating` tags with group and duplicate identity preserved.
 Use embedded `XMP-xmp:Rating` as the authoritative source when present. Otherwise use a
-recognized embedded whole-star rating from `IFD0`, `FujiFilm`, `Sony`, or the applicable
-Nikon rating group, only when its semantics and group have been verified. Repeated tags
+recognized embedded whole-star rating from `FujiFilm` or `Sony`. Per the user's explicit
+clarification, ignore Nikon camera-specific and Windows/IFD0 ratings for now, including
+nonzero values; if no other source is available those images are unrated. Repeated tags
 within the authoritative source must agree; if no XMP exists, multiple recognized tags must
 agree. A conflict, malformed value, unsupported rating-bearing group, or detectable
 unreadable rating is invalid when it prevents a reliable determination, not unrated.
@@ -19,10 +20,10 @@ in the bundled ExifTool `MWG.pm`; an edit may coexist with an older camera value
 `Sony.pm` describes 0-5 and a special 4294967295 value; it is invalid. `Nikon.pm` contains
 a 0-5 rating in one Nikon table, not a guarantee about every Nikon group. `FujiFilm.pm`
 identifies an unsigned `Rating` but does not state its scale. `Exif.pm` identifies an
-IFD0 `Rating`, but the bundled definition does not establish a scale. Therefore verify
-each group and scale with appropriate local documentation or known fixtures before mapping
-nonzero values; otherwise classify the present unverified value as invalid rather than
-invent a rating. Zero may be accepted only where the source's zero semantics are verified.
+IFD0 `Rating`, but the bundled definition does not establish a scale. The user confirmed
+that Fujifilm uses 0 for unrated and 1-5 for stars in their RAW and JPEG files, and directed
+that Nikon camera-specific and Windows/IFD0 ratings be ignored and treated as unrated
+for now. Other unverified rating sources remain invalid rather than being invented.
 Do not treat `RatingPercent`, rejected flags, or an arbitrary tag merely named Rating as
 an interchangeable star count.
 
@@ -41,6 +42,9 @@ found 18 FujiFilm, 4 Sony and 12 XMP rating tags, all numeric zero; four XMP tag
 `Copy1` identity. No nonzero rating or conflicting values were verified with real files.
 The probe did not modify files or disclose paths or individual metadata. It does not prove
 every format's rating scale, precedence, corrupt-data detection, or native runtime behavior.
+The bundled FujiFilm and EXIF tag lists give no scale for those tags; the Fujifilm mapping
+is based on the user's confirmation, not nonzero sample evidence. XMP remains authoritative
+when present, even when ignored Nikon or IFD0 tags coexist.
 
 **Alternatives considered**: Ungrouped `-Rating` loses sources and duplicates; treating all
 numeric tags identically or falling back from an invalid authoritative value can fabricate

@@ -6,12 +6,13 @@ Extend each retained observation with exactly one rating state:
 
 | State | Value | Meaning |
 |-------|-------|---------|
-| `unrated` | none | No embedded rating, or a verified explicit zero. |
+| `unrated` | none | No usable embedded rating, a verified explicit zero, or only deliberately ignored Nikon camera-specific/Windows EXIF rating tags. |
 | `rated` | integer 1-5 | Verified exact number of stars. |
 | `invalid` | none | Present but malformed, unsupported, conflicting or detectably unreadable rating. |
 
 The source and duplicate policy is specified in [research.md](./research.md). Fractional,
-negative, out-of-range and nonnumeric values never become stars or unrated. Validate state
+negative, out-of-range and nonnumeric values in interpreted sources never become stars or
+unrated. Deliberately ignored sources are the user-requested exception. Validate state
 and value together. Each RAW or JPEG remains a separate observation; skipped images do
 not become observations. ExifTool warnings and errors are distinguished from absent tags.
 
